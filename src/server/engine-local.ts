@@ -37,7 +37,8 @@ export class LocalEngine implements Engine {
         if (topic && statements.length < MAX_STATEMENTS) {
           statements.push({ topic: topic.name, text, status: source.kind === "news" ? "reported" : "stated", evidence });
         }
-        const event = industry.events.find((e) => e.words.some((w) => mentions(text, w)));
+        // "Last year" shows that the event is older than the document.
+        const event = /\blast year\b/i.test(text) ? undefined : industry.events.find((e) => e.words.some((w) => mentions(text, w)));
         const date = source.publishedOn;
         const alreadyFound = signals.some((s) => s.title.startsWith(event?.name ?? "") && s.happenedOn === date);
         if (event && date && !alreadyFound && daysBetween(date, today()) <= MAX_SIGNAL_AGE) {
@@ -101,7 +102,8 @@ export class LocalEngine implements Engine {
   async draft({ contact, company, offering, match, signal, passages, settings }: DraftContext) {
     const first = firstName(contact.name);
     const sign = firstName(settings.senderName) || "[your name]";
-    const evidence = signal?.evidence ?? match.evidence[0];
+    // The match quotes the problem. The signal can be about something wider, so it is the second choice.
+    const evidence = match.evidence[0] ?? signal?.evidence;
     const source = passages.find((p) => p.id === evidence?.passageId)?.sourceTitle;
     const proof = offering.proof[0];
     const claims: T.Claim[] = [];
