@@ -38,7 +38,7 @@ export function loadSample(store: Store): void {
 function loadCompany(workflow: Workflow, industryId: string, entry: any): void {
   const { store } = workflow;
   const { id: companyId, name, domain, about } = entry;
-  store.insert("companies", { id: companyId, name, domain, about, industryId, isSample: true });
+  store.insert("companies", { id: companyId, cik: "", name, domain, about, industryId, isSample: true });
   for (const { daysAgo, ...source } of entry.sources) workflow.addSource(companyId, { ...source, publishedOn: ago(daysAgo) });
 
   const evidence = (quote: string) => evidenceFor(store, companyId, quote);
@@ -90,7 +90,7 @@ function loadFinishedCampaign(workflow: Workflow, industryId: string, entry: any
   const start = onWeekday(ago(entry.startedDaysAgo));
   store.insert("campaigns", { id: entry.id, name: entry.name, offeringId: entry.offeringId, createdOn: start });
   for (const { id, name } of entry.companies) {
-    store.insert("companies", { id, name, industryId, domain: "", about: "Part of the finished sample campaign. No research is loaded.", isSample: true });
+    store.insert("companies", { id, cik: "", name, industryId, domain: "", about: "Part of the finished sample campaign. No research is loaded.", isSample: true });
   }
   for (const person of entry.people) {
     const contact = workflow.addContact({ companyId: person.company, name: person.name, title: person.title, origin: "Sample data" });
@@ -107,7 +107,7 @@ function loadFinishedCampaign(workflow: Workflow, industryId: string, entry: any
       const day = addWeekdays(start, (step - 1) * 4);
       const { id } = store.insert("messages", {
         campaignId: entry.id, sequenceId: sequence.id, step, channel: "email", purpose: "Sample history", subject: "Sample history",
-        body: "The text of finished sample messages is not included.", claims: [], checks: [], scheduledOn: day, status: "sent", approvedHash: null, sentOn: day, writer: "you",
+        body: "The text of finished sample messages is not included.", claims: [], checks: [], scheduledOn: day, status: "sent", approvedHash: null, sentOn: day, writer: "you", originalBody: "", mailId: null,
       });
       last = { id, day };
     }

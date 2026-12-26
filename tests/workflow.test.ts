@@ -52,7 +52,7 @@ describe("an engine that invents things", () => {
 describe("the full path without a key", () => {
   it("goes from a company name to an approved sequence", async () => {
     const { store, workflow } = sample();
-    const company = store.insert("companies", { name: "New Company", industryId: "healthcare-providers", domain: "", about: "", isSample: false });
+    const company = store.insert("companies", { name: "New Company", industryId: "healthcare-providers", domain: "", about: "", cik: "", isSample: false });
     workflow.addSource(company.id, {
       title: "News", url: "", kind: "news", publishedOn: addDays(today(), -5),
       text: "New Company will open a contact center in May.\n\nPatients wait six weeks for an appointment, and each clinic controls its own scheduling.",

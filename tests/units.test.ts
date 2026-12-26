@@ -80,7 +80,7 @@ describe("score", () => {
 describe("earlier contact", () => {
   const contact = { emailVerified: false } as T.Contact;
   const hold = (kind: T.OutcomeKind | null, today = "2026-02-01", verified = false) =>
-    historyHold({ contact: { ...contact, emailVerified: verified }, outcomes: kind ? [{ kind, happenedOn: "2026-01-01" } as T.Outcome] : [], matchWasUsed: true, today });
+    historyHold({ contact: { ...contact, emailVerified: verified }, outcomes: kind ? [{ kind, happenedOn: "2026-01-01" } as T.Outcome] : [], matchWasUsed: true, hasNewReason: false, today });
   it("holds a person for the reason they gave", () => {
     expect(hold("not interested")).toMatch(/not interested/);
     expect(hold("meeting")).toMatch(/conversation/);
@@ -88,7 +88,10 @@ describe("earlier contact", () => {
     expect(hold("later", "2026-04-01")).toBeNull();
     expect(hold("bounce")).toMatch(/did not work/);
   });
-  it("needs a new match after a sequence with no answer", () => expect(hold(null)).toMatch(/No new reason/));
+  it("needs a new match after a sequence with no answer", () => {
+    expect(hold(null)).toMatch(/No new reason/);
+    expect(historyHold({ contact, outcomes: [], matchWasUsed: true, hasNewReason: true, today: "2026-02-01" })).toBeNull();
+  });
 });
 
 describe("message checks", () => {

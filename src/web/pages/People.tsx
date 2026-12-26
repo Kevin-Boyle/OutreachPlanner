@@ -65,6 +65,7 @@ function Details({ ranked: r, reload }: { ranked: T.Ranked; reload: () => Promis
       <div>
         <Factors factors={r.factors} />
         {!r.hold && r.offering && <AddToCampaign ranked={r} />}
+        <Conferences personaId={contact.personaId} />
       </div>
       <div className="form">
         <Field label="Role">
@@ -80,6 +81,7 @@ function Details({ ranked: r, reload }: { ranked: T.Ranked; reload: () => Promis
         </Field>
         <Field label="Email"><input type="email" key={contact.email} defaultValue={contact.email} onBlur={(e) => e.target.value !== contact.email && save({ email: e.target.value, emailVerified: false })} /></Field>
         <label className="check"><input type="checkbox" checked={contact.emailVerified} disabled={!contact.email || busy !== null} onChange={(e) => save({ emailVerified: e.target.checked })} />I checked this address</label>
+        <Field label="Notes" hint="For example, where this person is active online"><textarea rows={2} key={contact.notes} defaultValue={contact.notes} onBlur={(e) => e.target.value.trim() !== contact.notes && save({ notes: e.target.value })} /></Field>
         <small>
           From: {contact.origin}. {contact.lastContactedOn ? `Last contact ${fullDay(contact.lastContactedOn)}.` : "Never contacted."}
           {/^https:\/\//.test(contact.linkedin) && <> <a href={contact.linkedin} target="_blank" rel="noreferrer">LinkedIn profile</a></>}
@@ -88,6 +90,20 @@ function Details({ ranked: r, reload }: { ranked: T.Ranked; reload: () => Promis
           <button type="button" className="quiet danger" disabled={busy !== null} onClick={() => confirm(`Stop all contact with ${contact.name}? This cannot be undone here.`) && save({ optedOut: true })}>Never contact this person</button>
         )}
       </div>
+    </div>
+  );
+}
+
+/** Shows the next events where a person with this role is likely to be. */
+function Conferences({ personaId }: { personaId: string | null }) {
+  const { reference } = useReference();
+  const { data } = useData<T.Conference[]>("/conferences");
+  const next = data?.filter((c) => c.endsOn >= reference.today && personaId && c.personaIds.includes(personaId)) ?? [];
+  if (next.length === 0) return null;
+  return (
+    <div className="add-to">
+      <h3>Conferences for this role</h3>
+      <ul className="plain">{next.map((c) => <li key={c.id}>{c.name}<small>{fullDay(c.startsOn)}{c.place && `, ${c.place}`}</small></li>)}</ul>
     </div>
   );
 }

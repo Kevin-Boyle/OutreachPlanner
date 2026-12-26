@@ -1,12 +1,17 @@
+import { randomUUID } from "node:crypto";
 import type * as T from "../shared/types.ts";
 import { approvalHash, checkMessage, finalText } from "./checks.ts";
-import { type Day, addWeekdays, isDay, isWeekday, onWeekday, today } from "./dates.ts";
-import { Refused, type Store, newId } from "./db.ts";
+import { type Day, addDays, addWeekdays, isDay, isWeekday, onWeekday, today } from "./dates.ts";
+import { Refused, type Store } from "./db.ts";
 import { type CompanyContext, type Engine, MAX_OFFERINGS_PER_PERSONA, type NewStep, STEP_DAYS } from "./engine.ts";
 import { evidenceIsValid, toPassages } from "./evidence.ts";
+import { type IncomingMail, type Mailbox, NotSent, isBounceSender, mailKind, withoutQuotedText } from "./mail.ts";
 import { historyHold, holdReason, personaForTitle, score } from "./rank.ts";
 
 const MAX_PASSAGES = 400;
+const MAX_LESSONS = 4;
+const MAX_REPLY_TEXT = 4000;
+const DEFAULT_SIGNAL_DAYS = 90;
 
 export class Workflow {
   readonly store: Store;
@@ -199,6 +204,7 @@ export class Workflow {
               contact,
               outcomes: outcomes.filter((o) => o.contactId === contact.id),
               matchWasUsed: sequences.some((s) => s.contactId === contact.id && s.matchId === match?.id),
+              hasNewReason: signal !== null && contact.lastContactedOn !== null && signal.happenedOn > contact.lastContactedOn && signal.expiresOn > today(),
               today: today(),
             }),
             openAtCompany: open.filter((s) => companyOf.get(s.contactId) === contact.companyId).length,
@@ -226,6 +232,7 @@ export class Workflow {
       contact, company, persona, match, offering, signal,
       passages: this.store.passagesOf(company.id).filter((p) => quoted.has(p.id)),
       settings: this.store.settings(),
+      ...this.lessons(),
     });
     // The draft can take a long time. Check again that nothing changed while it was written.
     const after = person();
@@ -234,6 +241,18 @@ export class Workflow {
     const colleagues = this.store.all("sequences", { campaignId }).filter((s) => this.store.get("contacts", s.contactId).companyId === company.id).length;
     const start = addWeekdays(startOn && startOn > today() ? startOn : addWeekdays(today(), 1), colleagues * 2);
     return this.saveSequence({ campaignId, contactId, matchId: match.id, plan, steps, start, writer: this.engine.name === "claude" ? "claude" : "template" });
+  }
+
+  /** What the person changed in earlier drafts, and which messages worked. New drafts can use both. */
+  lessons(): { edits: { before: string; after: string }[]; worked: string[] } {
+    const sent = this.store.all("messages", { status: "sent" }).filter((m) => m.channel === "email" && m.originalBody).reverse();
+    const positive = new Set(
+      this.store.all("outcomes").filter((o) => ["interested", "meeting", "opportunity"].includes(o.kind)).map((o) => o.messageId),
+    );
+    return {
+      edits: sent.filter((m) => m.body !== m.originalBody).slice(0, MAX_LESSONS).map((m) => ({ before: m.originalBody, after: m.body })),
+      worked: sent.filter((m) => positive.has(m.id)).slice(0, MAX_LESSONS).map((m) => m.body),
+    };
   }
 
   /** A campaign has one offering, so a person needs an accepted match for that offering. */
@@ -270,6 +289,8 @@ export class Workflow {
           status: "draft",
           approvedHash: null,
           sentOn: null,
+          mailId: null,
+          originalBody: step.body,
           writer: input.writer,
         });
       });
@@ -303,7 +324,7 @@ export class Workflow {
 
   savePost(campaignId: string, step: NewStep, scheduledOn: Day, writer: T.Writer): T.Message {
     const saved = this.store.insert("messages", {
-      ...step, campaignId, sequenceId: null, step: 0, checks: [], scheduledOn, status: "draft", approvedHash: null, sentOn: null, writer,
+      ...step, campaignId, sequenceId: null, step: 0, checks: [], scheduledOn, status: "draft", approvedHash: null, sentOn: null, mailId: null, originalBody: step.body, writer,
     });
     return this.recheck(saved.id);
   }
@@ -324,7 +345,7 @@ export class Workflow {
   /** A change to the text removes the approval. A change to the date does not. */
   editMessage(messageId: string, patch: { subject?: string; body?: string; scheduledOn?: Day; claims?: T.Claim[] }): T.Message {
     const message = this.store.get("messages", messageId);
-    if (message.status === "sent" || message.status === "cancelled") throw new Refused(`A ${message.status} message cannot be changed.`);
+    if (message.status !== "draft" && message.status !== "approved") throw new Refused(`A ${message.status} message cannot be changed.`);
     const { scheduledOn, ...text } = patch;
     if (scheduledOn !== undefined) {
       if (!isDay(scheduledOn)) throw new Refused("The date is not valid.");
@@ -357,8 +378,8 @@ export class Workflow {
     });
   }
 
-  /** Version 0.1 does not send. The person sends the message, then records it here. */
-  markSent(messageId: string): T.Message {
+  /** Refuses a message unless a person approved this exact text for this exact recipient, and nothing stopped it since. */
+  private readyToSend(messageId: string): T.Message {
     const message = this.store.get("messages", messageId);
     if (message.status !== "approved") throw new Refused("Approve the message before you send it.");
     if (message.approvedHash !== approvalHash(message, this.recipient(message), this.store.settings())) {
@@ -366,13 +387,101 @@ export class Workflow {
       throw new Refused("The text or the recipient changed after approval. Review the message again.");
     }
     this.refuseIfStopped(message);
-    const sent = this.store.update("messages", messageId, { status: "sent", sentOn: today() });
+    return message;
+  }
+
+  /** The person sent the message without the planner, and records it here. */
+  markSent(messageId: string): T.Message {
+    return this.recordSent(this.readyToSend(messageId), null);
+  }
+
+  private recordSent(message: T.Message, mailId: string | null): T.Message {
+    const sent = this.store.update("messages", message.id, { status: "sent", sentOn: today(), ...(mailId ? { mailId } : {}) });
     if (message.sequenceId) {
       const sequence = this.store.get("sequences", message.sequenceId);
       this.store.update("contacts", sequence.contactId, { lastContactedOn: today() });
       this.finishIfDone(sequence.id);
     }
     return sent;
+  }
+
+  /**
+   * Sends one approved email. The status changes to "sending" first, so a second click or a restart cannot send it twice.
+   * If the result is not certain, the status stays "sending" and the person decides.
+   */
+  async send(messageId: string, mailbox: Mailbox): Promise<T.Message> {
+    const message = this.readyToSend(messageId);
+    if (message.channel !== "email" || !message.sequenceId) throw new Refused("Only an email can be sent from here.");
+    const settings = this.store.settings();
+    const sentToday = this.store.all("messages", { channel: "email", sentOn: today() }).length;
+    if (sentToday >= settings.emailsPerDay) throw new Refused(`${sentToday} emails were sent today. That is your daily limit.`);
+    const mailId = `<${randomUUID()}@${mailbox.address.split("@")[1]}>`;
+    this.store.update("messages", messageId, { status: "sending", mailId });
+    try {
+      await mailbox.send({
+        mailId,
+        fromName: settings.senderName,
+        to: this.recipient(message),
+        subject: message.subject,
+        text: finalText(message, settings),
+      });
+    } catch (error) {
+      if (error instanceof NotSent) {
+        // An opt-out or a stop can arrive during the attempt. Then the message must not go back to approved.
+        const isOpen = this.store.get("sequences", message.sequenceId).status === "active";
+        this.store.update("messages", messageId, isOpen ? { status: "approved", mailId: null } : { status: "cancelled", mailId: null, approvedHash: null });
+        throw new Refused(`The email was not sent. ${error.message}`);
+      }
+      throw new Refused("The connection broke during sending. Look in your Sent folder, then say if the email was sent.");
+    }
+    return this.recordSent(message, mailId);
+  }
+
+  /** The person looked in the Sent folder after an interrupted attempt. */
+  settleSending(messageId: string, wasSent: boolean): T.Message {
+    const message = this.store.get("messages", messageId);
+    if (message.status !== "sending") throw new Refused(`This message is ${message.status}.`);
+    if (wasSent) return this.recordSent(message, null);
+    return this.store.update("messages", messageId, { status: "draft", approvedHash: null, mailId: null });
+  }
+
+  /** Records new mail from the inbox. It returns how many messages were about a sequence. */
+  receive(mails: IncomingMail[]): number {
+    let count = 0;
+    for (const mail of mails) if (!this.store.find("replies", mail.id) && this.receiveOne(mail)) count++;
+    return count;
+  }
+
+  private receiveOne(mail: IncomingMail): boolean {
+    const message = this.messageFor(mail);
+    if (!message?.sequenceId) return false;
+    const contact = this.store.get("contacts", this.store.get("sequences", message.sequenceId).contactId);
+    const kind = mailKind(mail);
+    const text = withoutQuotedText(mail.text).slice(0, MAX_REPLY_TEXT);
+    this.store.transaction(() => {
+      this.store.insert("replies", { id: mail.id, messageId: message.id, contactId: contact.id, receivedOn: mail.receivedOn, kind, subject: mail.subject, text, handled: kind !== "reply" });
+      if (kind === "opt-out" || kind === "bounce") this.saveOutcome(message, contact, kind, "Found in the inbox", mail.receivedOn);
+      if (kind === "reply") this.stopAfterReply(message.sequenceId!, contact, "Replied. Read the reply and record what it means.");
+    });
+    return true;
+  }
+
+  /** Uses the Message-ID in the reply. If a mail program removed it, uses the sender's address. */
+  private messageFor(mail: IncomingMail): T.Message | null {
+    const sent = this.store.all("messages", { channel: "email" }).filter((m) => (m.status === "sent" || m.status === "sending") && m.sequenceId);
+    const byId = sent.find((m) => m.mailId && (mail.references.includes(m.mailId) || (isBounceSender(mail.from) && mail.text.includes(m.mailId))));
+    if (byId) return byId;
+    const contact = this.store.all("contacts").find((c) => c.email && c.email.toLowerCase() === mail.from.toLowerCase());
+    if (!contact) return null;
+    const sequences = new Set(this.store.all("sequences", { contactId: contact.id }).map((s) => s.id));
+    return sent.filter((m) => sequences.has(m.sequenceId!) && m.sentOn && m.sentOn <= mail.receivedOn).at(-1) ?? null;
+  }
+
+  private stopAfterReply(sequenceId: string, contact: T.Contact, reason: string): void {
+    // If the sequence stopped earlier, the colleagues were paused then, and the person may have continued them since.
+    const wasOpen = this.store.get("sequences", sequenceId).status !== "stopped";
+    this.stop(sequenceId, reason);
+    if (wasOpen) this.pauseColleagues(contact);
   }
 
   private refuseIfStopped(message: T.Message): void {
@@ -391,6 +500,7 @@ export class Workflow {
   }
 
   private finishIfDone(sequenceId: string): void {
+    if (this.store.get("sequences", sequenceId).status !== "active") return;
     const waiting = this.store.all("messages", { sequenceId }).some((m) => m.status === "draft" || m.status === "approved");
     if (!waiting) this.store.update("sequences", sequenceId, { status: "finished", statusReason: "All steps are done" });
   }
@@ -399,24 +509,60 @@ export class Workflow {
     return finalText(message, this.store.settings());
   }
 
+  // News
+
+  /** Turns a finding into a source and a dated signal, and links it to the matches that the person chose. */
+  useFinding(findingId: string, matchIds: string[]): T.Signal {
+    const finding = this.store.get("findings", findingId);
+    if (finding.status === "used") throw new Refused("This item is already in use.");
+    const company = this.store.get("companies", finding.companyId);
+    const matches = matchIds.map((id) => this.store.get("matches", id));
+    if (matches.some((m) => m.companyId !== company.id || m.status !== "accepted")) throw new Refused("Choose accepted matches at this company.");
+    const event = this.store.get("industries", company.industryId).events.find((e) => e.name === finding.event);
+    const source = this.addSource(company.id, {
+      title: finding.title, url: finding.url, kind: finding.kind, publishedOn: finding.publishedOn, text: finding.title,
+    });
+    const passage = this.store.all("passages", { sourceId: source.id })[0]!;
+    return this.store.transaction(() => {
+      const signal = this.store.insert("signals", {
+        companyId: company.id,
+        title: finding.title,
+        summary: `From ${finding.publisher}. Only the headline is saved. Read the article before you write about it.`,
+        happenedOn: finding.publishedOn,
+        expiresOn: addDays(finding.publishedOn, event?.lastsDays ?? DEFAULT_SIGNAL_DAYS),
+        departments: event?.departments ?? [],
+        personaIds: [...new Set([...(event?.personaIds ?? []), ...matches.map((m) => m.personaId)])],
+        evidence: { passageId: passage.id, quote: finding.title },
+      });
+      for (const m of matches) this.store.update("matches", m.id, { signalId: signal.id });
+      this.store.update("findings", findingId, { status: "used" });
+      return signal;
+    });
+  }
+
   // Outcomes
 
   recordOutcome(messageId: string, kind: T.OutcomeKind, note = "", happenedOn: Day = today()): T.Outcome {
     const message = this.store.get("messages", messageId);
     if (message.status !== "sent" || !message.sequenceId) throw new Refused("Record an outcome on a sent message.");
-    const sequence = this.store.get("sequences", message.sequenceId);
-    const contact = this.store.get("contacts", sequence.contactId);
+    const contact = this.store.get("contacts", this.store.get("sequences", message.sequenceId).contactId);
     return this.store.transaction(() => {
-      const outcome = this.store.insert("outcomes", { id: newId(), messageId, contactId: contact.id, kind, happenedOn, note });
-      if (kind === "opt-out") {
-        this.optOut(contact.id);
-      } else {
-        this.stop(sequence.id, STOP_REASONS[kind]);
-        if (kind === "bounce") this.store.update("contacts", contact.id, { emailVerified: false });
-        else this.pauseColleagues(contact);
-      }
-      return outcome;
+      for (const reply of this.store.all("replies", { contactId: contact.id, handled: false })) this.store.update("replies", reply.id, { handled: true });
+      return this.saveOutcome(message, contact, kind, note, happenedOn);
     });
+  }
+
+  private saveOutcome(message: T.Message, contact: T.Contact, kind: T.OutcomeKind, note: string, happenedOn: Day): T.Outcome {
+    const outcome = this.store.insert("outcomes", { messageId: message.id, contactId: contact.id, kind, happenedOn, note });
+    if (kind === "opt-out") {
+      this.optOut(contact.id);
+    } else if (kind === "bounce") {
+      this.stop(message.sequenceId!, STOP_REASONS[kind]);
+      this.store.update("contacts", contact.id, { emailVerified: false });
+    } else {
+      this.stopAfterReply(message.sequenceId!, contact, STOP_REASONS[kind]);
+    }
+    return outcome;
   }
 
   /** Stops all contact with a person at once, in every campaign. */

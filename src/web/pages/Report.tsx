@@ -21,6 +21,11 @@ export function ReportPage() {
             <Rows title="By role" unit="People" rows={data.byPersona} />
             <Rows title="By campaign" unit="People" rows={data.byCampaign} />
             <Rows title="By step in the sequence" unit="Messages" rows={data.byStep} />
+            <Rows title="By reason to write" unit="People" rows={data.byReason} />
+            <section>
+              <h2>What the results can tell you</h2>
+              <ul className="plain">{data.findings.map((f) => <li key={f.topic} className={f.isClear ? "" : "muted"}>{f.text}</li>)}</ul>
+            </section>
           </div>
           <p className="muted">Open rates are not recorded. Mail programs load images automatically, so an open does not show that a person read the message.</p>
         </>

@@ -8,6 +8,8 @@ import { NotFound, Refused } from "./db.ts";
 import { buildReport, nextActions } from "./report.ts";
 import { readNonprofit, searchNonprofits } from "./sources/propublica.ts";
 import { readAnnualReport } from "./sources/sec.ts";
+import type { Mailbox } from "./mail.ts";
+import { Watch } from "./watch.ts";
 import type { Workflow } from "./workflow.ts";
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
@@ -15,7 +17,7 @@ const text = (max = 400) => z.string().trim().max(max);
 const day = z.string().refine(isDay, "Use a date in the form YYYY-MM-DD.");
 const webAddress = text(500).refine((v) => v === "" || /^https?:\/\//i.test(v), "A link starts with https://");
 
-const NewCompany = z.object({ name: text(120).min(1, "Enter a company name."), domain: text(120).default(""), about: text(400).default(""), industryId: text() });
+const NewCompany = z.object({ name: text(120).min(1, "Enter a company name."), domain: text(120).default(""), about: text(400).default(""), cik: z.string().trim().regex(/^\d{0,10}$/, "A CIK number has up to 10 digits.").default(""), industryId: text() });
 const NewSource = z.object({
   title: text(200).min(1, "Enter a title."), url: webAddress.default(""), kind: z.enum(["filing", "plan", "news", "website", "pasted"]),
   publishedOn: day.nullable(), text: z.string().min(40, "Paste at least a few sentences.").max(400_000),
@@ -34,7 +36,7 @@ const SettingsPatch = z.object({
   weights: z.object({ fit: weight, reason: weight, influence: weight, relationship: weight, reachability: weight })
     .refine((w) => Object.values(w).reduce((a, b) => a + b, 0) === 100, "The five weights must add up to 100."),
   emailsPerDay: z.number().int().min(1).max(200), peoplePerCompany: z.number().int().min(1).max(20),
-  quietDays: z.number().int().min(0).max(365), monthlyLimitUsd: z.number().min(0).max(10_000),
+  quietDays: z.number().int().min(0).max(365), monthlyLimitUsd: z.number().min(0).max(10_000), watchDaily: z.boolean(),
 }).partial();
 const list = z.array(text(500).min(1)).max(40);
 const OfferingInput = z.object({
@@ -55,7 +57,16 @@ const NewOutcome = z.object({
   kind: z.enum(["interested", "later", "wrong person", "not interested", "opt-out", "bounce", "meeting", "opportunity"]), note: text(2000).default(""),
 });
 
-export function createApi(workflow: Workflow): Hono {
+const ConferenceInput = z.object({
+  name: text(160).min(1, "Enter a name."), startsOn: day, endsOn: day, place: text(160).default(""), url: webAddress.default(""), personaIds: list.default([]),
+}).refine((c) => c.endsOn >= c.startsOn, "The last day is before the first day.");
+
+export interface Services {
+  mailbox?: Mailbox | null;
+  watch?: Watch;
+}
+
+export function createApi(workflow: Workflow, { mailbox = null, watch = new Watch(workflow.store) }: Services = {}): Hono {
   const { store, engine } = workflow;
   const app = new Hono().basePath("/api");
 
@@ -115,6 +126,9 @@ export function createApi(workflow: Workflow): Hono {
       model: engine.name === "claude" ? MODEL : null,
       spentThisMonth: spentThisMonth(store),
       today: today(),
+      mailAddress: mailbox?.address ?? null,
+      lastInboxCheck: store.note("inbox"),
+      lastNewsCheck: store.note("watch"),
     }),
   );
 
@@ -126,6 +140,9 @@ export function createApi(workflow: Workflow): Hono {
       upcoming: active.filter((m) => m.status === "approved" && m.scheduledOn > today() && m.scheduledOn <= addDays(today(), 7)).length,
       drafts: active.filter((m) => m.status === "draft").sort((a, b) => a.scheduledOn.localeCompare(b.scheduledOn)),
       actions: nextActions(workflow),
+      replies: store.all("replies", { handled: false }).map((r) => ({ ...r, contact: store.get("contacts", r.contactId), campaignId: store.get("messages", r.messageId).campaignId })),
+      sending: store.all("messages", { status: "sending" }).map(present),
+      news: store.all("findings", { status: "new" }).sort((a, b) => b.publishedOn.localeCompare(a.publishedOn)).slice(0, 8).map((f) => ({ ...f, company: store.get("companies", f.companyId).name })),
       paused: store.all("sequences", { status: "paused" }).map((s) => ({ ...s, contact: store.get("contacts", s.contactId) })),
       best: workflow.rank().filter((r) => !r.hold).slice(0, 5),
       toReview: store.all("companies").map(accountCounts).filter((a) => a.toReview > 0 || (a.sources > 0 && a.statements === 0)),
@@ -151,12 +168,17 @@ export function createApi(workflow: Workflow): Hono {
       passages,
       statements: store.all("statements", { companyId }),
       signals: store.all("signals", { companyId }).sort((a, b) => b.happenedOn.localeCompare(a.happenedOn)),
+      findings: store.all("findings", { companyId }).filter((f) => f.status !== "used").sort((a, b) => b.publishedOn.localeCompare(a.publishedOn)),
       unmet: workflow.unmetSignals(companyId).map((s) => s.id),
       matches: store.all("matches", { companyId }),
       people: workflow.rank().filter((r) => r.company.id === companyId),
       // Research and matching each read all passages. The output is usually less than 6,000 tokens for each.
       estimateUsd: engine.name === "claude" ? estimateUsd(characters + 6000, 6000) : null,
     });
+  });
+  app.patch("/companies/:id", async (c) => {
+    const patch = NewCompany.pick({ name: true, about: true, cik: true }).partial().parse(await c.req.json());
+    return c.json(store.update("companies", store.get("companies", c.req.param("id")).id, patch));
   });
   app.delete("/companies/:id", (c) => {
     store.get("companies", c.req.param("id"));
@@ -193,6 +215,15 @@ export function createApi(workflow: Workflow): Hono {
     const { status } = z.object({ status: z.enum(["proposed", "accepted", "rejected"]) }).parse(await c.req.json());
     return c.json(store.update("matches", store.get("matches", c.req.param("id")).id, { status }));
   });
+
+  // News
+  app.post("/news", async (c) => c.json(await watch.check()));
+  app.post("/companies/:id/news", async (c) => c.json(await watch.check(c.req.param("id"))));
+  app.post("/findings/:id/use", async (c) => {
+    const { matchIds } = z.object({ matchIds: list }).parse(await c.req.json());
+    return c.json(workflow.useFinding(c.req.param("id"), matchIds), 201);
+  });
+  app.post("/findings/:id/dismiss", (c) => c.json(store.update("findings", store.get("findings", c.req.param("id")).id, { status: "dismissed" })));
 
   // People
   app.get("/people", (c) => c.json(workflow.rank()));
@@ -264,6 +295,18 @@ export function createApi(workflow: Workflow): Hono {
   app.patch("/messages/:id", async (c) => c.json(present(workflow.editMessage(c.req.param("id"), MessagePatch.parse(await c.req.json())))));
   app.post("/messages/:id/approve", (c) => c.json(present(workflow.approve(c.req.param("id")))));
   app.post("/messages/:id/sent", (c) => c.json(present(workflow.markSent(c.req.param("id")))));
+  app.post("/messages/:id/send", async (c) => {
+    if (!mailbox) throw new Refused("No mail account is connected. Add MAIL_USER and MAIL_PASSWORD to the .env file.");
+    return c.json(present(await workflow.send(c.req.param("id"), mailbox)));
+  });
+  app.post("/messages/:id/settle", async (c) => {
+    const { wasSent } = z.object({ wasSent: z.boolean() }).parse(await c.req.json());
+    return c.json(present(workflow.settleSending(c.req.param("id"), wasSent)));
+  });
+  app.post("/inbox", async (c) => {
+    if (!mailbox) throw new Refused("No mail account is connected. Add MAIL_USER and MAIL_PASSWORD to the .env file.");
+    return c.json({ found: await checkInbox(workflow, mailbox) });
+  });
   app.post("/messages/:id/outcome", async (c) => {
     const { kind, note } = NewOutcome.parse(await c.req.json());
     return c.json(workflow.recordOutcome(c.req.param("id"), kind, note), 201);
@@ -271,7 +314,17 @@ export function createApi(workflow: Workflow): Hono {
   app.get("/calendar", (c) => {
     const from = day.parse(c.req.query("from"));
     const to = day.parse(c.req.query("to"));
-    return c.json(store.all("messages").filter((m) => m.scheduledOn >= from && m.scheduledOn <= to && m.status !== "cancelled").map(present));
+    return c.json({
+      messages: store.all("messages").filter((m) => m.scheduledOn >= from && m.scheduledOn <= to && m.status !== "cancelled").map(present),
+      conferences: store.all("conferences").filter((e) => e.startsOn <= to && e.endsOn >= from),
+    });
+  });
+
+  app.get("/conferences", (c) => c.json(store.all("conferences").sort((a, b) => a.startsOn.localeCompare(b.startsOn))));
+  app.post("/conferences", async (c) => c.json(store.insert("conferences", ConferenceInput.parse(await c.req.json())), 201));
+  app.delete("/conferences/:id", (c) => {
+    store.remove("conferences", store.get("conferences", c.req.param("id")).id);
+    return c.json({ ok: true });
   });
 
   app.get("/report", (c) => c.json(buildReport(workflow)));
@@ -283,4 +336,14 @@ export function createApi(workflow: Workflow): Hono {
 
   app.all("*", (c) => c.json({ error: "Not found." }, 404));
   return app;
+}
+
+/** Reads again from one day before the last check. The planner knows which mail it has already recorded. */
+export async function checkInbox(workflow: Workflow, mailbox: Mailbox): Promise<number> {
+  const { store } = workflow;
+  const last = store.note("inbox");
+  const started = new Date().toISOString();
+  const found = workflow.receive(await mailbox.since(addDays(last?.slice(0, 10) ?? today(), last ? -1 : -14)));
+  store.saveNote("inbox", started);
+  return found;
 }

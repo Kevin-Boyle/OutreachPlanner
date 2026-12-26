@@ -38,7 +38,7 @@ events:
     departments: [Operations]
     lastsDays: 120
   - name: New program or site
-    words: [launch, will open, opened, pilot, expand]
+    words: [launch, will open, opens, opened, pilot, expand]
     personaIds: [coo, cno, patient-access]
     departments: [Operations, Nursing, Patient access]
     lastsDays: 180

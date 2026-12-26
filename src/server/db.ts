@@ -19,7 +19,7 @@ create table if not exists offerings (
   question text not null, size text not null, poorFit text not null);
 create table if not exists companies (
   id text primary key, name text not null, industryId text not null references industries(id),
-  domain text not null, about text not null, isSample integer not null);
+  domain text not null, about text not null, cik text not null default '', isSample integer not null);
 create table if not exists sources (
   id text primary key, companyId text not null references companies(id) on delete cascade,
   title text not null, url text not null, kind text not null, publishedOn text, retrievedOn text not null);
@@ -58,17 +58,35 @@ create table if not exists messages (
   sequenceId text references sequences(id) on delete cascade, step integer not null,
   channel text not null, purpose text not null, subject text not null, body text not null,
   claims text not null, checks text not null, scheduledOn text not null, status text not null,
-  approvedHash text, sentOn text, writer text not null);
+  approvedHash text, sentOn text, writer text not null, originalBody text not null default '', mailId text);
 create table if not exists outcomes (
   id text primary key, messageId text not null references messages(id) on delete cascade,
   contactId text not null references contacts(id) on delete cascade, kind text not null,
   happenedOn text not null, note text not null);
+create table if not exists findings (
+  id text primary key, companyId text not null references companies(id) on delete cascade,
+  title text not null, url text not null, publisher text not null, publishedOn text not null,
+  kind text not null, event text not null, status text not null, unique (companyId, url));
+create table if not exists replies (
+  id text primary key, messageId text not null references messages(id) on delete cascade,
+  contactId text not null references contacts(id) on delete cascade, receivedOn text not null,
+  kind text not null, subject text not null, text text not null, handled integer not null);
+create table if not exists conferences (
+  id text primary key, name text not null, startsOn text not null, endsOn text not null,
+  place text not null, url text not null, personaIds text not null);
 create table if not exists usage (
   id text primary key, step text not null, model text not null, inputTokens integer not null,
   outputTokens integer not null, costUsd real not null, createdAt text not null);
 create index if not exists passages_source on passages(sourceId);
 create index if not exists messages_day on messages(scheduledOn);
 `;
+
+/** Columns that a database from an earlier version does not have. */
+const ADDED_COLUMNS: [table: string, column: string, definition: string][] = [
+  ["companies", "cik", "text not null default ''"],
+  ["messages", "originalBody", "text not null default ''"],
+  ["messages", "mailId", "text"],
+];
 
 export interface Usage {
   id: string;
@@ -95,6 +113,9 @@ interface Tables {
   sequences: T.Sequence;
   messages: T.Message;
   outcomes: T.Outcome;
+  findings: T.Finding;
+  replies: T.Reply;
+  conferences: T.Conference;
   usage: Usage;
 }
 type TableName = keyof Tables;
@@ -103,7 +124,7 @@ const JSON_COLUMNS = new Set([
   "pressures", "departments", "vocabulary", "measures", "problems", "titles", "signs", "keywords",
   "proof", "poorFit", "evidence", "personaIds", "plan", "claims", "checks", "topics", "events",
 ]);
-const BOOLEAN_COLUMNS = new Set(["isSample", "emailVerified", "optedOut"]);
+const BOOLEAN_COLUMNS = new Set(["isSample", "emailVerified", "optedOut", "handled"]);
 
 type Cell = string | number | null;
 
@@ -134,6 +155,10 @@ export class Store {
     this.sql = new DatabaseSync(path);
     this.sql.exec("pragma foreign_keys = on; pragma journal_mode = wal;");
     this.sql.exec(SCHEMA);
+    for (const [table, column, definition] of ADDED_COLUMNS) {
+      const exists = this.sql.prepare(`select 1 from pragma_table_info(?) where name = ?`).get(table, column);
+      if (!exists) this.sql.exec(`alter table ${table} add column ${column} ${definition}`);
+    }
   }
 
   all<N extends TableName>(table: N, where: Partial<Tables[N]> = {}): Tables[N][] {
@@ -191,6 +216,18 @@ export class Store {
     }
   }
 
+  /** Small facts about the program itself, such as the time of the last inbox check. */
+  note(key: string): string | null {
+    const row = this.sql.prepare("select value from settings where key = ?").get(`note:${key}`);
+    return row ? (row.value as string) : null;
+  }
+
+  saveNote(key: string, value: string): void {
+    this.sql
+      .prepare("insert into settings values (?, ?) on conflict(key) do update set value = excluded.value")
+      .run(`note:${key}`, value);
+  }
+
   settings(): T.Settings {
     const row = this.sql.prepare("select value from settings where key = 'settings'").get();
     return { ...DEFAULT_SETTINGS, ...(row ? JSON.parse(row.value as string) : {}) };
@@ -230,4 +267,5 @@ export const DEFAULT_SETTINGS: T.Settings = {
   peoplePerCompany: 3,
   quietDays: 30,
   monthlyLimitUsd: 20,
+  watchDaily: false,
 };

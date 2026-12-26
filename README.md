@@ -2,7 +2,7 @@
 
 A consultant who wants to win work from a hospital system has to answer four questions before writing a single email. What is going on at this organization? Which of our offerings fits, and for whom? Who should I write to first? What can I honestly say?
 
-This app works through those questions in order. It reads what a company has published, matches the firm's offerings to roles at that company, ranks the people, and drafts a short sequence of messages. Each statement about the company links to the sentence it came from.
+This app works through those questions in order. It reads what a company has published, matches the firm's offerings to roles at that company, ranks the people, drafts a short sequence of messages, and sends each one after you approve it. Each statement about the company links to the sentence it came from.
 
 ![A match for the patient access leader, with the quoted sentence marked in the hospital's strategic plan](docs/match-and-source.png)
 
@@ -38,6 +38,24 @@ If you sign in with `ant`, set `USE_CLAUDE=1` in `.env`. The default model is Cl
 
 The company text, your offerings and the name and title of each person go to the Claude API. Email addresses do not.
 
+## Connect your email
+
+The app can send approved email from your own account and find the replies. Without this, you copy the text and record what you sent.
+
+For Gmail, turn on 2-step verification, make an [app password](https://support.google.com/accounts/answer/185833), and put both values in `.env`:
+
+```sh
+MAIL_USER=you@yourfirm.example
+MAIL_PASSWORD=your app password
+```
+
+For another provider, also set the SMTP and IMAP hosts. Some companies turn off this kind of access, so ask your administrator if the sign-in fails.
+
+- An email leaves only when you select **Send now** on a message that you approved. Nothing is sent on a schedule.
+- While the app is open, it reads new mail every ten minutes. It saves only mail that answers one of your messages, and it does not change your inbox.
+- A reply stops the sequence at once, and you say what the reply means. "No thanks", "unsubscribe" and similar replies are obeyed without you.
+- If the connection breaks at the moment of sending, the app does not guess. It asks you to look in your Sent folder, so nobody gets the same email twice.
+
 ## What the app decides, and how
 
 **Evidence.** Sources are stored as numbered passages. For each statement, Claude must return a passage number and an exact quote. The code compares the quote with the passage and discards the item if the words are not there. This proves that the source contains the sentence. It does not prove that the conclusion is right, so each match also shows the case against it, and a person accepts or rejects it.
@@ -50,13 +68,17 @@ The company text, your offerings and the name and title of each person go to the
 
 **Approval.** You approve the exact text and the exact recipient. A change to either one removes the approval.
 
+**News.** The app searches the last 60 days of headlines for a company's name, and Form 8-K filings if you add its SEC number. You decide which headline is a reason to write, and for which match. A person who did not answer an earlier sequence comes back to the list only when there is a newer event.
+
+**Learning.** New drafts use your last four edits and the last four messages that got a positive reply, as examples of style. The report compares offerings, roles and reasons to write, but only between groups of 20 or more people, and it says when a difference is too small to separate from chance.
+
 **Replies.** A reply stops the remaining steps and pauses messages to colleagues at the same company. An opt-out stops all contact at once.
 
 ![A draft email with three claims and the quote behind each one](docs/draft.png)
 
 ## What it does not do
 
-- It does not send. You copy the approved text or open it in your mail app, then record that you sent it.
+- It does not send anything on its own.
 - It does not automate LinkedIn. Those steps are yours to do by hand.
 - It does not find contacts. You add them by hand or from a CSV file.
 - It has no sign-in. It answers only requests from your own computer, and all data stays in `data/planner.db`.
@@ -79,6 +101,7 @@ The keyword version fails in two ways. It misses needs that are described in oth
 | --- | --- | --- |
 | [SEC EDGAR](https://www.sec.gov/search-filings/edgar-application-programming-interfaces) | Business and results sections of the latest 10-K | None. The SEC asks you to identify yourself: set `SEC_USER_AGENT` in `.env` to a name and an email address |
 | [ProPublica Nonprofit Explorer](https://projects.propublica.org/nonprofits/api) | Up to five years of Form 990 figures | None |
+| [GDELT](https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/) | Headlines from the last 60 days. The search sends the company name | None |
 | Pasted text | Plans, news, annual reports | None |
 
 ## Change it for your firm
@@ -94,7 +117,7 @@ packs/          one file for each industry
 sample/         the invented firm, companies and campaigns
 evals/          matching cases and the script that scores them
 src/shared/     types that the server and the web app share
-src/server/     database, workflow, ranking, checks, Claude and data sources
+src/server/     database, workflow, ranking, checks, mail, news, Claude and data sources
 src/web/        React screens
 tests/
 ```
@@ -109,8 +132,8 @@ npm run dev     # reloads when you change a file, at http://localhost:5173
 
 ## Next
 
-1. Send approved email from Gmail or Outlook, and detect replies.
-2. Watch news and new filings, and tell you when there is a new reason to write.
-3. Compare results by offering, role and message type when there are enough replies to compare.
+1. Find contacts through a data provider, with the source and the check date of each address.
+2. Suggest what a reply means, for you to confirm.
+3. Add a second industry pack.
 
 MIT licence.

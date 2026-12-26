@@ -10,6 +10,9 @@ export interface Reference {
   model: string | null;
   spentThisMonth: number;
   today: string;
+  mailAddress: string | null;
+  lastInboxCheck: string | null;
+  lastNewsCheck: string | null;
 }
 export interface Account extends T.Company {
   sources: number;
@@ -34,6 +37,7 @@ export interface CompanyView {
   passages: PassageView[];
   statements: T.Statement[];
   signals: T.Signal[];
+  findings: T.Finding[];
   unmet: string[];
   matches: T.Match[];
   people: T.Ranked[];
@@ -62,6 +66,9 @@ export interface CampaignView {
 export interface TodayView {
   due: MessageView[];
   upcoming: number;
+  replies: (T.Reply & { contact: T.Contact; campaignId: string })[];
+  sending: MessageView[];
+  news: (T.Finding & { company: string })[];
   drafts: MessageView[];
   actions: { contactId: string; person: string; company: string; action: string; why: string; dueOn: string }[];
   paused: (T.Sequence & { contact: T.Contact })[];

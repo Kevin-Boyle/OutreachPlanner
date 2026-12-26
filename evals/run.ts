@@ -20,7 +20,7 @@ const workflow = new Workflow(store, engine);
 
 let correct = 0;
 for (const [i, { persona, expect, text }] of cases.entries()) {
-  const company = store.insert("companies", { name: `Case ${i + 1}`, industryId: "healthcare-providers", domain: "", about: "", isSample: true });
+  const company = store.insert("companies", { name: `Case ${i + 1}`, industryId: "healthcare-providers", domain: "", about: "", cik: "", isSample: true });
   workflow.addSource(company.id, { title: "Text", url: "", kind: "pasted", publishedOn: null, text });
   await workflow.match(company.id);
   const matches = store.all("matches", { companyId: company.id, personaId: persona }).sort((a, b) => b.fit - a.fit);

@@ -166,6 +166,20 @@ dt { color: var(--soft); }
 .fit i { width: 14px; height: 7px; border-radius: 2px; background: #d6dfe5; }
 .fit i.on { background: var(--deep); }
 
+.reply { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px; margin-top: 10px; display: grid; gap: 8px; justify-items: start; }
+.reply a { font-weight: 600; margin-right: 10px; }
+.reply p { white-space: pre-line; overflow-wrap: anywhere; font: 17px/1.5 var(--serif); }
+.findings { border-top: 1px solid var(--line); margin-top: 14px; }
+.findings:empty { display: none; }
+.findings > li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.findings > li > div:first-child { flex: 1 1 340px; }
+.findings a { font-weight: 600; }
+.findings small { display: block; }
+.findings form { flex-basis: 100%; }
+.findings legend { font-size: 15px; }
+.findings .dismissed { opacity: 0.55; }
+.short { width: 130px; }
+
 /* Campaign */
 .campaign { display: grid; grid-template-columns: 250px minmax(0, 720px); gap: 40px; align-items: start; }
 .roster { display: grid; gap: 14px; position: sticky; top: 20px; justify-items: start; }
@@ -202,10 +216,14 @@ summary { cursor: pointer; color: var(--soft); font-size: 13px; }
 .day.today time { background: var(--deep); color: #fff; border-radius: 5px; padding: 0 6px; justify-self: start; }
 .event { display: block; text-decoration: none; color: inherit; border: 1px dashed #9db0bc; border-radius: 6px; padding: 4px 8px; line-height: 1.35; font-size: 14px; }
 .event b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.event.sending { border: 1px solid var(--warn); }
 .event.approved { border: 1px solid var(--deep); background: var(--deep-soft); }
 .event.sent { border: 1px solid transparent; background: #e7eef2; }
 
+.conference { font-size: 13px; text-align: left; border: 0; border-left: 3px solid var(--mark); border-radius: 0 5px 5px 0; background: #fff8dc; padding: 2px 8px; }
+
 /* Report and setup */
+.connection { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; margin-bottom: 26px; }
 .totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0; border-block: 1px solid var(--line); margin-bottom: 34px; }
 .totals div { padding: 16px 0; }
 .totals dd { font-size: 34px; font-weight: 600; line-height: 1.2; letter-spacing: -0.02em; }

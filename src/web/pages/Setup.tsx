@@ -9,6 +9,9 @@ export function Setup() {
   const { reference } = useReference();
   return (
     <Page title="Setup" lead="What your firm sells, how you write, and the limits the planner must respect.">
+      <p className="connection">
+        {reference.mailAddress ? <><b>Mail is connected</b> as {reference.mailAddress}. An email leaves only when you select "Send now".</> : <><b>Mail is not connected.</b> Add MAIL_USER and MAIL_PASSWORD to the .env file, then start the planner again.</>}
+      </p>
       <SettingsForm initial={reference.settings} />
       <Offerings />
       <section>
@@ -59,6 +62,8 @@ function SettingsForm({ initial }: { initial: T.Settings }) {
         <Field label="People at one company at a time"><input {...number("peoplePerCompany")} /></Field>
         <Field label="Days before you write to a person again"><input {...number("quietDays")} /></Field>
         <Field label="Claude cost for one month, in dollars"><input {...number("monthlyLimitUsd")} /></Field>
+        <label className="check"><input type="checkbox" checked={form.watchDaily} onChange={(e) => setForm({ ...form, watchDaily: e.target.checked })} />Check for news once a day</label>
+        <small>This sends the names of your companies to GDELT, a public news index.</small>
       </fieldset>
       <button className="primary" disabled={busy !== null || total !== 100}>Save settings</button>
     </form>

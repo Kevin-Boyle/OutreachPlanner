@@ -5,7 +5,7 @@ import { type CompanyView, type PassageView, call, useData } from "../api.ts";
 import { Dialog, Empty, Field, Fit, Loading, Page, Quote, dollars, fullDay, plural, shortDay, useAction, useReference } from "../ui.tsx";
 import { AddPerson, ImportPeople, PeopleTable } from "./People.tsx";
 
-const TABS = ["research", "matches", "people", "sources"] as const;
+const TABS = ["research", "matches", "news", "people", "sources"] as const;
 type Tab = (typeof TABS)[number];
 const STATUS: Record<T.StatementStatus, string> = { stated: "Company says", reported: "Others report", inferred: "Our reading" };
 
@@ -53,13 +53,15 @@ export function Company() {
         {TABS.map((t) => (
           <button key={t} type="button" role="tab" aria-selected={t === tab} onClick={() => show(t)}>
             {t.charAt(0).toUpperCase() + t.slice(1)}
-            <span className="count">{{ research: statements.length, matches: matches.filter((m) => m.offeringId).length, people: people.length, sources: sources.length }[t]}</span>
+            <span className="count">{{ research: statements.length, matches: matches.filter((m) => m.offeringId).length, news: data.findings.filter((f) => f.status === "new").length, people: people.length, sources: sources.length }[t]}</span>
           </button>
         ))}
       </div>
 
       {tab === "people" ? (
         <CompanyPeople company={company} people={people} reload={reload} />
+      ) : tab === "news" ? (
+        <News data={data} reload={reload} />
       ) : tab === "sources" ? (
         <Sources company={company} sources={sources} passages={data.passages} reload={reload} />
       ) : sources.length === 0 ? (
@@ -236,6 +238,71 @@ function splitAt(text: string, quote: string): [string, string, string] | null {
   ).join("\\s+");
   const found = new RegExp(pattern).exec(text);
   return found && [text.slice(0, found.index), found[0], text.slice(found.index + found[0].length)];
+}
+
+function News({ data, reload }: { data: CompanyView; reload: () => Promise<void> }) {
+  const { reference, reloadReference } = useReference();
+  const { busy, run } = useAction();
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [chosen, setChosen] = useState<string[]>([]);
+  const [cik, setCik] = useState(data.company.cik);
+  const { company, findings } = data;
+  const accepted = data.matches.filter((m) => m.status === "accepted" && m.offeringId);
+  const check = () =>
+    run("news", async () => {
+      const { added, problems } = await call<{ added: number; problems: string[] }>("POST", `/companies/${company.id}/news`);
+      await Promise.all([reload(), reloadReference()]);
+      if (problems.length) throw new Error(problems.join(" "));
+      return added ? `${plural(added, "new item")}.` : "Nothing new.";
+    });
+  const open = (f: T.Finding) => {
+    const roles = reference.industries.find((i) => i.id === company.industryId)?.events.find((e) => e.name === f.event)?.personaIds ?? [];
+    setChosen(accepted.filter((m) => roles.includes(m.personaId)).map((m) => m.id));
+    setOpenId(f.id);
+  };
+  return (
+    <>
+      <div className="row between">
+        <button type="button" className={findings.length ? "" : "primary"} disabled={busy !== null} onClick={check}>{busy === "news" ? "Searching" : "Check for news"}</button>
+        <form className="row" onSubmit={(e) => { e.preventDefault(); run("cik", async () => { await call("PATCH", `/companies/${company.id}`, { cik }); await reload(); return "Saved."; }); }}>
+          <label className="row">SEC number (CIK)<input className="short" inputMode="numeric" value={cik} onChange={(e) => setCik(e.target.value)} /></label>
+          {cik !== company.cik && <button disabled={busy !== null}>Save</button>}
+        </form>
+      </div>
+      {findings.length === 0 && <Empty>The planner searches the last 60 days of news for headlines with this name. For a public company, add its SEC number to include Form 8-K filings.</Empty>}
+      <ul className="findings">
+        {findings.map((f) => (
+          <li key={f.id} className={f.status}>
+            <div>
+              <a href={f.url} target="_blank" rel="noreferrer">{f.title}</a>
+              <small>{f.publisher}, {fullDay(f.publishedOn)}{f.event && `. ${f.event}`}</small>
+            </div>
+            {f.status === "new" && openId !== f.id && (
+              <div className="row">
+                <button type="button" disabled={busy !== null} onClick={() => open(f)}>Use as a reason to write</button>
+                <button type="button" className="quiet" disabled={busy !== null} onClick={() => run(f.id, async () => { await call("POST", `/findings/${f.id}/dismiss`); await reload(); })}>Dismiss</button>
+              </div>
+            )}
+            {openId === f.id && (
+              <form onSubmit={(e) => { e.preventDefault(); run(f.id, async () => { await call("POST", `/findings/${f.id}/use`, { matchIds: chosen }); setOpenId(null); await reload(); return "Saved as a reason to write."; }); }}>
+                <fieldset>
+                  <legend>Which matches does this support?</legend>
+                  {accepted.length === 0 && <p className="muted">No match is accepted yet. The item is saved as an event that no offering covers.</p>}
+                  {accepted.map((m) => (
+                    <label key={m.id} className="check">
+                      <input type="checkbox" checked={chosen.includes(m.id)} onChange={(e) => setChosen(e.target.checked ? [...chosen, m.id] : chosen.filter((x) => x !== m.id))} />
+                      {reference.offerings.find((o) => o.id === m.offeringId)?.name} for the {reference.personas.find((p) => p.id === m.personaId)?.name.toLowerCase()}
+                    </label>
+                  ))}
+                </fieldset>
+                <div className="row"><button className="primary" disabled={busy !== null}>Save</button><button type="button" onClick={() => setOpenId(null)}>Cancel</button></div>
+              </form>
+            )}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
 }
 
 function CompanyPeople({ company, people, reload }: { company: T.Company; people: T.Ranked[]; reload: () => Promise<void> }) {

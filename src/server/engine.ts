@@ -30,6 +30,10 @@ export interface DraftContext {
   /** The passages that the match and the signal quote. A draft can use no other text about the company. */
   passages: NumberedPassage[];
   settings: T.Settings;
+  /** Drafts that the sender changed before sending, newest first. */
+  edits: { before: string; after: string }[];
+  /** Messages that got a positive reply, newest first. */
+  worked: string[];
 }
 
 export interface NewStep {

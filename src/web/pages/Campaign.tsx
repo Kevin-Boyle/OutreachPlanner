@@ -139,7 +139,7 @@ function Message({ message: m, reload, isTarget }: { message: MessageView; reloa
           <p>{m.purpose}</p>
         </div>
         <div className="right">
-          <span className={`status ${m.status}`}>{{ draft: "Draft", approved: "Approved", sent: `Sent ${m.sentOn ? shortDay(m.sentOn) : ""}`, cancelled: "Cancelled" }[m.status]}</span>
+          <span className={`status ${m.status}`}>{{ draft: "Draft", approved: "Approved", sending: "Not certain", sent: `Sent ${m.sentOn ? shortDay(m.sentOn) : ""}`, cancelled: "Cancelled" }[m.status]}</span>
           {canEdit && <input type="date" aria-label="Planned date" value={m.scheduledOn} min={reference.today} disabled={busy !== null} onChange={(e) => e.target.value && act("date", "", { scheduledOn: e.target.value })} />}
         </div>
       </header>
@@ -188,12 +188,23 @@ function Message({ message: m, reload, isTarget }: { message: MessageView; reloa
           {m.status === "draft" && <button type="button" className="primary" disabled={busy !== null || blocked || isPaused} onClick={() => act("approve", "/approve")}>Approve this text</button>}
           {m.status === "approved" && (
             <>
+              {reference.mailAddress && m.channel === "email" && (
+                <button type="button" className="primary" disabled={busy !== null || isPaused} onClick={() => confirm(`Send this email to ${m.contact?.email} now?`) && run("send", async () => { try { await call("POST", `/messages/${m.id}/send`); } finally { await reload(); } return `Sent to ${m.contact?.name}.`; })}>{busy === "send" ? "Sending" : "Send now"}</button>
+              )}
               {mailto && <a className="button" href={mailto}>Open in mail app</a>}
               <button type="button" onClick={copy}>Copy text</button>
-              <button type="button" className="primary" disabled={busy !== null || isPaused} onClick={() => act("sent", "/sent", {}, "Marked as sent.")}>I sent this</button>
+              <button type="button" className={reference.mailAddress && m.channel === "email" ? "" : "primary"} disabled={busy !== null || isPaused} onClick={() => act("sent", "/sent", {}, "Marked as sent.")}>{reference.mailAddress && m.channel === "email" ? "I sent this myself" : "I sent this"}</button>
             </>
           )}
           <button type="button" className="quiet" onClick={() => setDraft({ subject: m.subject, body: m.body })}>Edit</button>
+        </footer>
+      )}
+
+      {m.status === "sending" && (
+        <footer>
+          <p className="hold">The connection broke during sending. Look in your Sent folder.</p>
+          <button type="button" disabled={busy !== null} onClick={() => act("settle", "/settle", { wasSent: true })}>It was sent</button>
+          <button type="button" disabled={busy !== null} onClick={() => act("settle", "/settle", { wasSent: false })}>It was not sent</button>
         </footer>
       )}
 

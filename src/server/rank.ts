@@ -100,7 +100,7 @@ export function holdReason(input: HoldInput): string | null {
 export const LATER_DAYS = 90;
 
 /** Reads the latest answer. If there was no answer, the same match is not a new reason to write. */
-export function historyHold(input: { contact: T.Contact; outcomes: T.Outcome[]; matchWasUsed: boolean; today: Day }): string | null {
+export function historyHold(input: { contact: T.Contact; outcomes: T.Outcome[]; matchWasUsed: boolean; hasNewReason: boolean; today: Day }): string | null {
   const last = input.outcomes.at(-1);
   switch (last?.kind) {
     case "not interested":
@@ -112,12 +112,11 @@ export function historyHold(input: { contact: T.Contact; outcomes: T.Outcome[]; 
     case "opportunity":
       return "Already in a conversation with you";
     case "later":
-      if (daysBetween(last.happenedOn, input.today) < LATER_DAYS) return "Asked you to wait";
-      return null;
+      return daysBetween(last.happenedOn, input.today) < LATER_DAYS ? "Asked you to wait" : null;
     case "bounce":
       if (!input.contact.emailVerified) return "Email address did not work";
   }
-  return input.matchWasUsed ? "No new reason since the last sequence" : null;
+  return input.matchWasUsed && !input.hasNewReason ? "No new reason since the last sequence" : null;
 }
 
 /** Finds the persona whose listed title agrees best with a contact's title. */

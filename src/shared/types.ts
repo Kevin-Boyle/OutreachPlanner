@@ -2,7 +2,8 @@ export type BuyingRole = "decides" | "influences" | "uses" | "can block";
 export type StatementStatus = "stated" | "reported" | "inferred";
 export type MatchStatus = "proposed" | "accepted" | "rejected";
 export type Channel = "email" | "linkedin" | "linkedin_post" | "phone";
-export type MessageStatus = "draft" | "approved" | "sent" | "cancelled";
+/** "sending" is normally very short. If it stays, the program stopped before the mail server answered. */
+export type MessageStatus = "draft" | "approved" | "sending" | "sent" | "cancelled";
 export type Relationship = "none" | "shared connection" | "prior contact" | "past client";
 export type OutcomeKind =
   | "interested"
@@ -60,6 +61,8 @@ export interface Company {
   industryId: string;
   domain: string;
   about: string;
+  /** The SEC number of a public company, or empty. */
+  cik: string;
   isSample: boolean;
 }
 
@@ -196,6 +199,45 @@ export interface Message {
   approvedHash: string | null;
   sentOn: string | null;
   writer: Writer;
+  /** The first text, before a person changed it. */
+  originalBody: string;
+  /** The Message-ID header of a sent email. A reply refers to it. */
+  mailId: string | null;
+}
+
+/** News or a filing that the watch found. A person decides if it is a reason to write. */
+export interface Finding {
+  id: string;
+  companyId: string;
+  title: string;
+  url: string;
+  publisher: string;
+  publishedOn: string;
+  kind: "news" | "filing";
+  /** The kind of event from the industry pack, or empty. */
+  event: string;
+  status: "new" | "used" | "dismissed";
+}
+
+export interface Reply {
+  id: string;
+  messageId: string;
+  contactId: string;
+  receivedOn: string;
+  kind: "reply" | "automatic" | "bounce" | "opt-out";
+  subject: string;
+  text: string;
+  handled: boolean;
+}
+
+export interface Conference {
+  id: string;
+  name: string;
+  startsOn: string;
+  endsOn: string;
+  place: string;
+  url: string;
+  personaIds: string[];
 }
 
 export interface Outcome {
@@ -227,6 +269,8 @@ export interface Settings {
   peoplePerCompany: number;
   quietDays: number;
   monthlyLimitUsd: number;
+  /** Checks for news once a day while the program is open. */
+  watchDaily: boolean;
 }
 
 export interface Factor {
