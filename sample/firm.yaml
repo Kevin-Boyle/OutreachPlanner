@@ -1,0 +1,73 @@
+# This firm, its people and its results are invented. No real client is described here.
+settings:
+  senderName: Rowan Ellery
+  senderFirm: Tallgrass & Reed
+  senderEmail: rowan@tallgrassreed.example
+  postalAddress: 100 Sample Street, Suite 4, Springfield, IL 62701
+  writingNotes: >-
+    Plain and direct. Short sentences. Start with the reader's situation, not with our firm.
+    One question at the end. No compliments and no urgency.
+  writingSamples: ""
+offerings:
+  - id: access-redesign
+    name: Patient access redesign
+    problem: Patients call more than once to get one appointment because each clinic keeps its own scheduling rules.
+    personaIds: [patient-access, coo]
+    signs: [Long waits for appointments, A plan to centralize scheduling, High rates of abandoned calls]
+    keywords: [appointment, scheduling, wait, contact center, call center, referral]
+    proof:
+      - A nine-clinic group cut the wait for a new-patient visit from 31 days to 19 days in six months.
+      - We reduced 140 scheduling rules to 22 for one regional group.
+    useful: a one-page list of the scheduling rules that most often stop a central team from booking a visit
+    question: Who decides which scheduling rules a clinic can keep?
+    size: 12 to 20 weeks
+    poorFit: [Scheduling is already central for all clinics, A replacement of the health record starts within six months]
+  - id: nursing-time
+    name: Nursing time and virtual nursing
+    problem: Bedside nurses spend much of a shift on admission, discharge and documentation work that a remote nurse can do.
+    personaIds: [cno, coo]
+    signs: [High nurse turnover, Agency labor cost, A virtual nursing pilot]
+    keywords: [nurse, nursing, turnover, agency labor, virtual nursing, staffing, vacancy]
+    proof:
+      - Four medical units returned 47 minutes per shift to each bedside nurse.
+      - One hospital kept its virtual nursing program at full use 12 months after the pilot.
+    useful: the measures we use to decide if a virtual nursing pilot is ready to move to more units
+    question: What would you need to see from the pilot before you add more units?
+    size: 16 to 24 weeks
+    poorFit: [Nurse vacancy is already below 5 percent, There is no executive owner in nursing]
+  - id: systems-after-merger
+    name: Systems plan after a merger
+    problem: After a merger, two of everything stays in place because nobody has agreed which system to keep.
+    personaIds: [cio, cfo]
+    signs: [A signed merger or affiliation, More than one health record, A savings target from combining systems]
+    keywords: [merger, affiliation, electronic health record, single platform, legacy, applications, combined system]
+    proof:
+      - A two-hospital merger retired 61 of 190 applications in the first year.
+    useful: the order in which we would review duplicate systems, and the ones we would leave until last
+    question: Have the two teams agreed on who makes the final decision for each system?
+    size: 10 weeks for the plan, then 6 to 12 months
+    poorFit: [The merger is not signed, Both organizations already use one record]
+  - id: risk-contract-data
+    name: Data for risk contracts
+    problem: Finance and clinical teams use different numbers for the same patients, so income under risk contracts is hard to forecast.
+    personaIds: [cfo, cmio]
+    signs: [Growth in value-based contracts, A shared savings program, Forecast errors in contract income]
+    keywords: [value-based, shared savings, risk contract, claims data, population health]
+    proof:
+      - One physician network moved its contract forecast from quarterly to monthly and halved the average error.
+    useful: the short list of patient and claims fields that most often disagree
+    question: How far apart were your forecast and your final settlement last year?
+    size: 14 to 18 weeks
+    poorFit: [Less than 10 percent of revenue is under risk contracts]
+  - id: ai-oversight
+    name: AI use and oversight
+    problem: Departments buy AI tools faster than anyone can review them, and few leaders can list the tools in use.
+    personaIds: [cio, cmio, compliance]
+    signs: [Ambient documentation pilots, A new AI committee, Public statements about AI]
+    keywords: [artificial intelligence, ambient, AI tools, algorithm, governance]
+    proof:
+      - A health system reviewed 38 AI tools in eight weeks and stopped 9 of them.
+    useful: the two-page intake form we use to sort AI tools by risk
+    question: Is there one list of the AI tools your clinicians use today?
+    size: 8 to 12 weeks
+    poorFit: [A review process already covers all AI tools]

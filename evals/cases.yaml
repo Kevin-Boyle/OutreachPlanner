@@ -1,0 +1,12 @@
+# Each case is a short invented text, a role and the offering a careful person would choose.
+# `none` is a correct answer. Add a case each time the planner proposes a match that you reject.
+- { persona: patient-access, expect: access-redesign, text: "Each of our 30 clinics schedules its own visits. Callers are transferred twice on average, and one in four hangs up. We plan to form a central scheduling team next year." }
+- { persona: cno, expect: nursing-time, text: "Nurse vacancy reached 18 percent. Units depend on agency labor on most nights, and new graduates tell us that they have no time to learn." }
+- { persona: cno, expect: none, text: "Nurse turnover is 6 percent, the lowest in the state, and every nursing position is filled. We have a waiting list for our residency program." }
+- { persona: cio, expect: systems-after-merger, text: "The merger closed in March. We now operate two electronic health record systems, three payroll systems and more than 300 applications. No decision has been made on which to keep." }
+- { persona: cio, expect: none, text: "The merger is still under review by the state. Both organizations have used the same electronic health record for ten years and share one applications team." }
+- { persona: cfo, expect: risk-contract-data, text: "Forty percent of revenue is now under shared savings contracts. Our settlement last year was $4 million lower than the forecast, because our claims data and clinical data did not agree." }
+- { persona: cfo, expect: none, text: "We ended our only value-based contract last year. All payment is now fee for service, and we have no plan to return to shared savings." }
+- { persona: compliance, expect: ai-oversight, text: "Eleven departments have bought AI tools. There is no list of them, and our privacy office learned about two of them from a newspaper." }
+- { persona: compliance, expect: none, text: "Our AI governance board has reviewed every algorithm in use since 2023 and publishes the full list each quarter." }
+- { persona: patient-access, expect: none, text: "All scheduling moved to one contact center three years ago. The wait for an appointment is four days, and callers reach a person in 20 seconds." }

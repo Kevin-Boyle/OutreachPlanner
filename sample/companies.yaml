@@ -1,0 +1,230 @@
+# These companies, people and documents are invented. Dates are relative to the day you load the sample.
+companies:
+  - id: harbor-valley
+    name: Harbor Valley Health
+    domain: harborvalley.example
+    about: Nonprofit health system with six hospitals and 74 clinics.
+    sources:
+      - title: "Strategic plan: Closer to Home"
+        kind: plan
+        url: https://harborvalley.example/plan
+        daysAgo: 70
+        text: |
+          Closer to Home is our plan for the next three years. It sets four priorities: easier access to care, a stable workforce, one connected system and a sound financial base.
+
+          Easier access. A new patient waits an average of 34 days for a primary care visit. By the end of year two we will bring scheduling for all 74 clinics into one contact center. Today each clinic sets its own scheduling rules, and patients often call more than once to book a visit.
+
+          A stable workforce. Nurse turnover fell to 21 percent last year, but it is still above our goal of 15 percent. We spent $48 million on agency labor. A virtual nursing pilot on two medical units at Harbor Main will report results this winter.
+
+          One connected system. Our hospitals run on a single electronic health record. We will not add another clinical platform during this plan. Clinicians have asked for tools that reduce evening documentation, and we will test ambient documentation in 12 clinics.
+
+          A sound financial base. We will return to an operating margin of 3 percent within two years. We expect most of the improvement to come from lower agency labor, shorter stays and growth in outpatient visits.
+      - title: Annual financial disclosure
+        kind: filing
+        url: https://harborvalley.example/disclosure
+        daysAgo: 95
+        text: |
+          Harbor Valley Health recorded an operating loss of $31 million on revenue of $2.9 billion. Labor cost increased 7 percent. Payment rates from insurers increased 3 percent in the same period.
+
+          Contracts with shared savings or shared risk covered 6 percent of net patient revenue. Management does not expect this share to change in the next year.
+
+          Average length of stay was 5.4 days. On a typical day, 60 patients were ready to leave but waited for a place in a nursing facility or for home care.
+      - title: Harbor Valley names first chief digital and information officer
+        kind: news
+        url: https://news.example/harbor-valley-cdio
+        daysAgo: 24
+        text: |
+          Harbor Valley Health has appointed Imani Okafor-Reyes as its first chief digital and information officer. The role combines information technology, data and the patient contact center.
+
+          "My first job is to make it simple to get an appointment," Okafor-Reyes said. "Patients should not need to know how we are organized."
+
+          The health system said the new contact center will open in stages, and the first 20 clinics will move in the spring.
+    statements:
+      - { topic: Patient access, text: "New patients wait 34 days on average for primary care.", status: stated, quote: "A new patient waits an average of 34 days for a primary care visit." }
+      - { topic: Patient access, text: "Scheduling for all 74 clinics will move into one contact center by the end of year two.", status: stated, quote: "By the end of year two we will bring scheduling for all 74 clinics into one contact center." }
+      - { topic: Workforce, text: "Nurse turnover is 21 percent against a goal of 15 percent.", status: stated, quote: "Nurse turnover fell to 21 percent last year, but it is still above our goal of 15 percent." }
+      - { topic: Workforce, text: "Agency labor cost $48 million last year.", status: stated, quote: "We spent $48 million on agency labor." }
+      - { topic: Systems, text: "All hospitals already share one electronic health record.", status: stated, quote: "Our hospitals run on a single electronic health record." }
+      - { topic: Payment and cost, text: "The system lost $31 million from operations and wants a 3 percent margin within two years.", status: stated, quote: "Harbor Valley Health recorded an operating loss of $31 million on revenue of $2.9 billion." }
+      - { topic: Payment and cost, text: "Risk contracts are a small part of revenue, so contract forecasting is probably not a priority.", status: inferred, quote: "Contracts with shared savings or shared risk covered 6 percent of net patient revenue." }
+      - { topic: Growth, text: "The first 20 clinics move to the new contact center in the spring.", status: reported, quote: "the first 20 clinics will move in the spring" }
+    signals:
+      - id: hv-cdio
+        title: First chief digital and information officer
+        summary: The new role owns technology and the patient contact center. The first public goal is easier appointments.
+        quote: Harbor Valley Health has appointed Imani Okafor-Reyes as its first chief digital and information officer.
+        daysAgo: 24
+        lastsDays: 120
+        departments: [Information technology, Patient access]
+        personaIds: [cio, patient-access]
+      - id: hv-pilot
+        title: Virtual nursing pilot reports this winter
+        summary: Two medical units at Harbor Main will report results. A decision about more units comes next.
+        quote: A virtual nursing pilot on two medical units at Harbor Main will report results this winter.
+        daysAgo: 70
+        lastsDays: 180
+        departments: [Nursing]
+        personaIds: [cno]
+      - id: hv-discharge
+        title: Sixty patients a day wait to leave
+        summary: Patients who are ready to leave wait for a nursing facility or home care. No offering in the catalog covers this.
+        quote: On a typical day, 60 patients were ready to leave but waited for a place in a nursing facility or for home care.
+        daysAgo: 95
+        lastsDays: 200
+        departments: [Operations]
+        personaIds: [coo]
+    matches:
+      - id: hv-m1
+        personaId: patient-access
+        offeringId: access-redesign
+        problem: One contact center cannot book for 74 clinics while each clinic keeps its own scheduling rules.
+        reason: This leader must agree the rules with each clinic before the first 20 clinics move in the spring.
+        counter: The new digital officer may want to choose the approach and the partner personally.
+        fit: 5
+        signal: hv-cdio
+        status: accepted
+        quotes: ["Today each clinic sets its own scheduling rules, and patients often call more than once to book a visit.", "By the end of year two we will bring scheduling for all 74 clinics into one contact center."]
+      - id: hv-m2
+        personaId: cio
+        offeringId: access-redesign
+        problem: The new role owns the contact center and has promised simpler appointments.
+        reason: Easier appointments are the first public goal in this job, and the scheduling rules sit outside the technology team.
+        counter: A leader in the first months of a job often waits before hiring outside help.
+        fit: 4
+        signal: hv-cdio
+        status: accepted
+        quotes: ["My first job is to make it simple to get an appointment"]
+      - id: hv-m3
+        personaId: cno
+        offeringId: nursing-time
+        problem: The pilot ends this winter, and somebody must decide if virtual nursing goes to more units.
+        reason: Turnover is above goal, and agency labor is a large cost that nursing must reduce.
+        counter: The pilot may already have a partner that will also do the next stage.
+        fit: 5
+        signal: hv-pilot
+        status: accepted
+        quotes: ["A virtual nursing pilot on two medical units at Harbor Main will report results this winter.", "We spent $48 million on agency labor."]
+      - id: hv-m4
+        personaId: cmio
+        offeringId: ai-oversight
+        problem: Ambient documentation will be tested in 12 clinics, and the plan does not name a review process.
+        reason: This leader decides if clinicians keep using the tool after the test.
+        counter: Twelve clinics is a small test. The need may come a year from now.
+        fit: 3
+        signal: null
+        status: proposed
+        quotes: ["we will test ambient documentation in 12 clinics"]
+      - id: hv-m5
+        personaId: cfo
+        offeringId: null
+        problem: ""
+        reason: Risk contracts cover 6 percent of revenue, which is below the level where the data offering helps. The hospitals already share one record.
+        counter: Agency labor is a finance concern too, but the decision sits with nursing.
+        fit: 1
+        signal: null
+        status: accepted
+        quotes: ["Contracts with shared savings or shared risk covered 6 percent of net patient revenue."]
+    contacts:
+      - { id: hv-c1, name: Imani Okafor-Reyes, title: Chief Digital and Information Officer, email: imani.okafor-reyes@harborvalley.example, emailVerified: true, linkedin: "https://linkedin.example/in/imani-okafor-reyes", relationship: shared connection }
+      - { id: hv-c2, name: Teodor Lindqvist, title: "VP, Patient Access", email: teodor.lindqvist@harborvalley.example, emailVerified: true, linkedin: "https://linkedin.example/in/teodor-lindqvist", relationship: none }
+      - { id: hv-c3, name: Marguerite Oyelaran, title: Chief Nursing Officer, email: marguerite.oyelaran@harborvalley.example, emailVerified: true, linkedin: "", relationship: prior contact }
+      - { id: hv-c4, name: Desmond Achterberg, title: Chief Financial Officer, email: desmond.achterberg@harborvalley.example, emailVerified: false, linkedin: "", relationship: none }
+      - { id: hv-c5, name: Priyanka Voss, title: Chief Medical Information Officer, email: "", emailVerified: false, linkedin: "https://linkedin.example/in/priyanka-voss", relationship: none }
+      - { id: hv-c6, name: Calloway Brandt, title: Director of Contact Center, email: calloway.brandt@harborvalley.example, emailVerified: false, linkedin: "", relationship: none, optedOut: true }
+
+  - id: cedar-lakes
+    name: Cedar Lakes Medical Group
+    domain: cedarlakes.example
+    about: Physician group with 410 doctors. Joined with Bluff County Hospital this year.
+    sources:
+      - title: Cedar Lakes and Bluff County complete affiliation
+        kind: news
+        url: https://news.example/cedar-lakes-bluff
+        daysAgo: 41
+        text: |
+          Cedar Lakes Medical Group and Bluff County Hospital have completed their affiliation. The combined system will have 410 physicians and one hospital.
+
+          Leaders said the two organizations will keep separate electronic health record systems for now. "We counted 212 applications between us," said chief operating officer Solveig Marchetti. "We do not need all of them."
+
+          The combined system expects to save $9 million a year by the end of its second year.
+      - title: Report to the community
+        kind: website
+        url: https://cedarlakes.example/report
+        daysAgo: 160
+        text: |
+          More than 38 percent of our revenue now comes from value-based contracts. We returned $6 million in shared savings to our physicians last year.
+
+          Our population health team uses claims data from five insurers. Each one arrives in a different format and on a different day.
+    statements:
+      - { topic: Growth, text: "Cedar Lakes and Bluff County Hospital have completed their affiliation.", status: reported, quote: "Cedar Lakes Medical Group and Bluff County Hospital have completed their affiliation." }
+      - { topic: Systems, text: "The two organizations keep separate health records and count 212 applications.", status: reported, quote: "We counted 212 applications between us" }
+      - { topic: Payment and cost, text: "Value-based contracts bring more than 38 percent of revenue.", status: stated, quote: "More than 38 percent of our revenue now comes from value-based contracts." }
+      - { topic: Payment and cost, text: "Claims data from five insurers arrives in different formats.", status: stated, quote: "Our population health team uses claims data from five insurers. Each one arrives in a different format and on a different day." }
+    signals:
+      - id: cl-affiliation
+        title: Affiliation with Bluff County Hospital completed
+        summary: The combined system has 212 applications, two health records and a savings goal of $9 million a year.
+        quote: The combined system expects to save $9 million a year by the end of its second year.
+        daysAgo: 41
+        lastsDays: 240
+        departments: [Information technology, Finance, Operations]
+        personaIds: [cio, cfo, coo]
+    matches:
+      - id: cl-m1
+        personaId: cio
+        offeringId: systems-after-merger
+        problem: The combined system has 212 applications and no public plan to choose between them.
+        reason: This leader has to run two health records and find part of the $9 million.
+        counter: The savings goal is two years away, so the team may start with other cost areas.
+        fit: 5
+        signal: cl-affiliation
+        status: accepted
+        quotes: ["We counted 212 applications between us", "The combined system expects to save $9 million a year by the end of its second year."]
+      - id: cl-m2
+        personaId: cfo
+        offeringId: risk-contract-data
+        problem: More than a third of revenue depends on data that arrives in five formats on five schedules.
+        reason: Finance must forecast this income, and the affiliation will add a hospital to the numbers.
+        counter: The group already earns shared savings, so its current method may be good enough.
+        fit: 4
+        signal: cl-affiliation
+        status: proposed
+        quotes: ["More than 38 percent of our revenue now comes from value-based contracts.", "Each one arrives in a different format and on a different day."]
+    contacts:
+      - { id: cl-c1, name: Anselm Whitcombe, title: CIO, email: anselm.whitcombe@cedarlakes.example, emailVerified: true, linkedin: "https://linkedin.example/in/anselm-whitcombe", relationship: past client }
+      - { id: cl-c2, name: Yesenia Holloway-Park, title: Chief Financial Officer, email: yesenia.hp@cedarlakes.example, emailVerified: true, linkedin: "", relationship: none }
+      - { id: cl-c3, name: Solveig Marchetti, title: Chief Operating Officer, email: solveig.marchetti@cedarlakes.example, emailVerified: false, linkedin: "", relationship: none }
+      - { id: cl-c4, name: Bertrand Osei, title: Senior Application Analyst, email: bertrand.osei@cedarlakes.example, emailVerified: true, linkedin: "", relationship: none }
+
+  - id: juniper-ridge
+    name: Juniper Ridge Children's
+    domain: juniperridge.example
+    about: Children's hospital with 220 beds. Loaded without research, so you can run that step.
+    sources:
+      - title: Annual report
+        kind: website
+        url: https://juniperridge.example/annual-report
+        daysAgo: 55
+        text: |
+          Families travel an average of 70 miles to reach us. Last year we opened two outpatient clinics so that fewer of them need to make that trip.
+
+          The wait for a first neurology appointment is 88 days. We receive 1,900 referrals a month, and one in five never becomes a visit. We have added staff to the scheduling team, but the backlog has not fallen.
+
+          Our nurse turnover rate is 9 percent, the lowest in our history. We thank every nurse who chose to stay with us.
+
+          We formed a committee to review artificial intelligence. It has met twice and has not yet agreed on a process. Several departments have already started to use AI tools for notes and for image review.
+      - title: Juniper Ridge will open third outpatient clinic
+        kind: news
+        url: https://news.example/juniper-ridge-clinic
+        daysAgo: 12
+        text: |
+          Juniper Ridge Children's will open a third outpatient clinic next summer. The site will offer neurology, heart and developmental care.
+
+          The hospital said the clinic will share one scheduling team with the main campus.
+    statements: []
+    signals: []
+    matches: []
+    contacts:
+      - { id: jr-c1, name: Odalys Fennimore, title: Director of Patient Access, email: odalys.fennimore@juniperridge.example, emailVerified: true, linkedin: "", relationship: none }
+      - { id: jr-c2, name: Hollis Trevanion, title: Chief Privacy Officer, email: hollis.trevanion@juniperridge.example, emailVerified: true, linkedin: "", relationship: shared connection }
+      - { id: jr-c3, name: Ingrid Baptiste-Moore, title: Chief Nursing Officer, email: ingrid.bm@juniperridge.example, emailVerified: true, linkedin: "", relationship: none }

@@ -1,0 +1,92 @@
+# One open campaign with written drafts, and one finished campaign that gives the report some history.
+open:
+  id: spring-contact-center
+  name: Easier appointments
+  offeringId: access-redesign
+  post:
+    purpose: Give people who own scheduling something useful, with no request.
+    body: |
+      A contact center can only book what the clinics let it book.
+
+      When scheduling moves to one team, the software is often ready before the rules are. One clinic wants 40 minutes for a new patient. Another holds two visits a day for its own nurses. A third takes no new patients on Fridays, and nobody remembers why.
+
+      It helps to write every rule down first, and then ask each clinic which ones protect a patient and which ones protect a habit.
+
+      What rule surprised you when you did this?
+    claims: []
+  people:
+    - contactId: hv-c2
+      matchId: hv-m1
+      plan:
+        reason: The first 20 clinics move to the new contact center in the spring.
+        problem: Each clinic sets its own scheduling rules, so one team cannot book for all of them.
+        offering: Patient access redesign
+        proof: Reduced 140 scheduling rules to 22 for a regional group.
+        ask: Who decides which rules a clinic can keep?
+      steps:
+        - channel: email
+          purpose: Explain why I am writing now, and ask one question.
+          subject: Scheduling rules before the first 20 clinics move
+          body: |
+            Hi Teodor,
+
+            Harbor Valley plans to move the first 20 clinics to the new contact center in the spring. Your strategic plan also says that each clinic sets its own scheduling rules today.
+
+            Those two facts usually meet in the same week. The new team opens, and it cannot book a visit without calling the clinic to ask.
+
+            We worked on this with a regional group and reduced 140 scheduling rules to 22 before its center opened. The hard part was agreeing who could say no to a clinic.
+
+            Who makes that decision at Harbor Valley?
+
+            Rowan
+          claims:
+            - { text: The first 20 clinics move in the spring, quote: "the first 20 clinics will move in the spring" }
+            - { text: Each clinic sets its own scheduling rules, quote: "Today each clinic sets its own scheduling rules" }
+            - { text: Reduced 140 scheduling rules to 22, proof: "We reduced 140 scheduling rules to 22 for one regional group." }
+        - channel: linkedin
+          purpose: Put a name to the email. No request.
+          subject: ""
+          body: |
+            Hi Teodor, I work with health systems that are bringing clinic scheduling into one team, and I sent you a short note about it this week. I would be glad to be connected.
+          claims: []
+        - channel: email
+          purpose: Send something useful whether or not there is a reply.
+          subject: The scheduling rules that cause the most callbacks
+          body: |
+            Hi Teodor,
+
+            I put together a one-page list of the scheduling rules that most often stop a central team from booking a visit. New-patient visit length is at the top, followed by visits that a clinic holds for its own staff.
+
+            It may help when you sit down with the first clinics. Would you like me to send it?
+
+            Rowan
+          claims: []
+        - channel: email
+          purpose: Close the conversation, and ask for the right person.
+          subject: Is this with someone else?
+          body: |
+            Hi Teodor,
+
+            If somebody else owns the scheduling rules for the new contact center, I would be grateful for a name. If the plan is already set, tell me and I will not write again about it.
+
+            Rowan
+          claims: []
+finished:
+  id: autumn-nursing
+  name: Nursing time, autumn
+  offeringId: nursing-time
+  startedDaysAgo: 75
+  companies:
+    - { id: past-alder, name: Alder Falls Regional }
+    - { id: past-kestrel, name: Kestrel Bay Hospital }
+    - { id: past-monarch, name: Monarch Plains Health }
+    - { id: past-tamarack, name: Tamarack Community Hospital }
+  people:
+    - { company: past-alder, name: Rosalind Achebe-Thorne, title: Chief Nursing Officer, stepsSent: 1, outcomes: [interested, meeting, opportunity] }
+    - { company: past-alder, name: Emeric Solano, title: Chief Operating Officer, stepsSent: 3, outcomes: [] }
+    - { company: past-kestrel, name: Winifred Castellane, title: Chief Nursing Officer, stepsSent: 3, outcomes: [interested, meeting] }
+    - { company: past-kestrel, name: Tobias Ferncliff, title: Chief Operating Officer, stepsSent: 2, outcomes: [not interested] }
+    - { company: past-monarch, name: Noor Vandermeer, title: VP Nursing, stepsSent: 3, outcomes: [later] }
+    - { company: past-monarch, name: Lucan Abernathy-Diaz, title: Chief Operating Officer, stepsSent: 3, outcomes: [] }
+    - { company: past-tamarack, name: Philippa Strand, title: Chief Nursing Officer, stepsSent: 3, outcomes: [] }
+    - { company: past-tamarack, name: Osric Delacroix-Hill, title: Vice President Operations, stepsSent: 1, outcomes: [bounce] }
