@@ -11,6 +11,9 @@ export async function getText(service: string, url: string, headers: Record<stri
     throw new Refused(`${service} did not answer. Check the network connection, or paste the text.`);
   }
   if (response.status === 404) throw new Refused(`${service} has no record with that number or name.`);
+  if (response.status === 403 && service === "SEC EDGAR") {
+    throw new Refused("The SEC refused the request. It asks for a name and an email address in SEC_USER_AGENT. Check the .env file.");
+  }
   if (!response.ok) throw new Refused(`${service} returned status ${response.status}. Try again later, or paste the text.`);
   return response.text();
 }

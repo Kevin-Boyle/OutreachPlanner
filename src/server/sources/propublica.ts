@@ -68,6 +68,7 @@ export function nonprofitSource(ein: string, body: OrganizationResponse) {
 }
 
 function dollars(amount: number): string {
+  if (Math.abs(amount) >= 1_000_000_000) return `$${(amount / 1_000_000_000).toFixed(2)} billion`;
   if (Math.abs(amount) >= 1_000_000) return `$${(amount / 1_000_000).toFixed(1)} million`;
   return `$${amount.toLocaleString("en-US")}`;
 }

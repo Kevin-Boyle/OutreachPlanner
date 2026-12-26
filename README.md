@@ -77,7 +77,7 @@ The keyword version fails in two ways. It misses needs that are described in oth
 
 | Source | What it gives | Key |
 | --- | --- | --- |
-| [SEC EDGAR](https://www.sec.gov/search-filings/edgar-application-programming-interfaces) | Business and results sections of the latest 10-K | None. The SEC asks you to identify yourself: set `SEC_USER_AGENT` in `.env` |
+| [SEC EDGAR](https://www.sec.gov/search-filings/edgar-application-programming-interfaces) | Business and results sections of the latest 10-K | None. The SEC asks you to identify yourself: set `SEC_USER_AGENT` in `.env` to a name and an email address |
 | [ProPublica Nonprofit Explorer](https://projects.propublica.org/nonprofits/api) | Up to five years of Form 990 figures | None |
 | Pasted text | Plans, news, annual reports | None |
 

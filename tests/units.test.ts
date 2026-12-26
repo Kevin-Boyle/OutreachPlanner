@@ -151,12 +151,12 @@ describe("nonprofit filings", () => {
       organization: { name: "Sample Hospital" },
       filings_with_data: [
         { tax_prd_yr: 2023, totrevenue: 900_000, totfuncexpns: 1_000_000 },
-        { tax_prd_yr: 2024, totrevenue: 2_500_000, totfuncexpns: 2_000_000, totassetsend: 0 },
+        { tax_prd_yr: 2024, totrevenue: 2_500_000, totfuncexpns: 2_000_000, totassetsend: 0, totliabend: 1_250_000_000 },
       ],
     });
     expect(source.title).toBe("Form 990 figures, 2023 to 2024");
     expect(source.text.split("\n\n")).toEqual([
-      "In tax year 2024, Sample Hospital reported revenue of $2.5 million. Expenses were $2.0 million. The result was a surplus of $500,000. Assets at the end of the year were $0.",
+      "In tax year 2024, Sample Hospital reported revenue of $2.5 million. Expenses were $2.0 million. The result was a surplus of $500,000. Assets at the end of the year were $0. Liabilities were $1.25 billion.",
       "In tax year 2023, Sample Hospital reported revenue of $900,000. Expenses were $1.0 million. The result was a loss of $100,000.",
     ]);
   });

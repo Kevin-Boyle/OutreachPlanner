@@ -328,7 +328,7 @@ function NonprofitSource({ company, onClose, onDone }: SourceForm) {
   return (
     <Dialog title="Get nonprofit filings" onClose={onClose}>
       <form onSubmit={(e) => { e.preventDefault(); run("search", async () => setHits(await call("GET", `/nonprofits?q=${encodeURIComponent(name)}`))); }}>
-        <p>The planner saves five years of Form 990 figures from ProPublica Nonprofit Explorer.</p>
+        <p>The planner saves up to five years of Form 990 figures from ProPublica Nonprofit Explorer. A health system can file under several numbers, so check the years after you save.</p>
         <Field label="Legal name"><input required autoFocus value={name} onChange={(e) => setName(e.target.value)} /></Field>
         <button className="primary" disabled={busy !== null}>Search</button>
       </form>
@@ -336,7 +336,7 @@ function NonprofitSource({ company, onClose, onDone }: SourceForm) {
       <ul className="list">
         {hits?.map((h) => (
           <li key={h.ein}>
-            <b>{h.name}</b><span>{h.place}</span>
+            <b>{h.name}</b><span>{h.place}, EIN {h.ein.slice(0, 2)}-{h.ein.slice(2)}</span>
             <button type="button" disabled={busy !== null} onClick={() => run(h.ein, async () => { await call("POST", `/companies/${company.id}/sources/nonprofit`, { ein: h.ein }); await onDone(); return "Filings saved."; })}>Use this one</button>
           </li>
         ))}
