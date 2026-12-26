@@ -3,6 +3,7 @@
 # Each role has an id that no other pack uses. The kind of role uses the same words in every pack,
 # so the report can compare industries.
 id: healthcare-providers
+parentId: healthcare-life-sciences
 name: Healthcare providers
 summary: >-
   Hospitals, health systems and physician groups. Most revenue comes from insurers, Medicare and
@@ -59,6 +60,12 @@ personas:
     problems:
       - Nurses spend time on documentation and admission tasks that take them away from patients
       - Experienced nurses leave, and new graduates have few mentors on the unit
+    challenges:
+      - Changes to daily work need the agreement of unit managers, and in many hospitals of a union
+      - The return from nursing programs appears in several budgets, so it is hard to show in one number
+    opportunities:
+      - Move admission, discharge and education work to remote nurses
+      - Measure time returned to the bedside, so that the finance team accepts the result
     titles: [chief nursing officer, chief nurse executive, vice president nursing, vice president patient care services]
   - id: cio
     name: Chief information officer
@@ -69,6 +76,12 @@ personas:
     problems:
       - Past mergers left several systems for the same job
       - Every department asks for new tools, and there is one small team to review them
+    challenges:
+      - Clinicians defend the system that they know
+      - Most of the budget keeps current systems running
+    opportunities:
+      - Decide which duplicate systems to keep, and in what order
+      - Give departments one short way to ask for a new tool
     titles: [chief information officer, chief digital officer, vice president information technology, chief digital and information officer]
   - id: patient-access
     name: Patient access leader
@@ -79,6 +92,12 @@ personas:
     problems:
       - Patients call several times to get one appointment
       - Each clinic has different scheduling rules, so central staff cannot book for all of them
+    challenges:
+      - Physicians control their own schedules
+      - Staff turnover in the contact center is high, so knowledge is lost
+    opportunities:
+      - Reduce the number of scheduling rules before the teams are combined
+      - Show the cost of unused appointments to clinic leaders
     titles: [vice president patient access, director patient access, vice president access, director contact center, vice president consumer experience]
   - id: coo
     name: Chief operating officer
@@ -89,6 +108,12 @@ personas:
     problems:
       - Beds are full while patients wait for discharge
       - Improvement projects start well and then slow down after a few months
+    challenges:
+      - Delays start in several departments, and no single one owns the whole path
+      - Hospital presidents have their own priorities
+    opportunities:
+      - Give one team the whole path from admission to discharge
+      - Set a review that keeps projects going after the first months
     titles: [chief operating officer, president hospital operations, vice president operations, hospital president]
   - id: cfo
     name: Chief financial officer
@@ -99,6 +124,12 @@ personas:
     problems:
       - Labor and supply cost rise faster than payment
       - Income under risk contracts is hard to forecast because clinical and claims data do not agree
+    challenges:
+      - Savings in one department often become cost in another
+      - Final settlements arrive months after the care
+    opportunities:
+      - Build one set of numbers that finance and clinical teams both use
+      - Forecast contract income each month
     titles: [chief financial officer, vice president finance, vice president revenue cycle]
   - id: cmio
     name: Clinical informatics leader
@@ -109,6 +140,12 @@ personas:
     problems:
       - Clinicians finish notes at home in the evening
       - New tools go live, but few clinicians continue to use them
+    challenges:
+      - This role often has influence but no budget
+      - Training time takes clinicians away from patients
+    opportunities:
+      - Choose tools by the minutes they save, and measure this after go-live
+      - Remove alerts that nobody acts on
     titles: [chief medical information officer, chief medical informatics officer, chief nursing informatics officer, director clinical informatics]
   - id: compliance
     name: Compliance and privacy leader
@@ -119,4 +156,10 @@ personas:
     problems:
       - Departments start to use AI tools before a review
       - There is no agreed list of the tools in use
+    challenges:
+      - The team is small, and each new tool needs a review
+      - Vendors change their products after approval
+    opportunities:
+      - Sort new tools by risk, so that simple ones move quickly
+      - Make one list of the tools in use, with an owner for each
     titles: [chief compliance officer, chief privacy officer, vice president compliance, director privacy]

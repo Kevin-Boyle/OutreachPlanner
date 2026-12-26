@@ -1,4 +1,6 @@
 import { type ReactNode, createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { tree } from "../shared/catalog.ts";
+import { MIN_GROUP, type Tally } from "../shared/compare.ts";
 import type * as T from "../shared/types.ts";
 import type { Reference } from "./api.ts";
 
@@ -147,22 +149,91 @@ export function Factors({ factors }: { factors: T.Factor[] }) {
   );
 }
 
-/** Checkboxes for roles, in a group for each industry. */
-export function RolePicker({ label, value, onChange }: { label: string; value: string[]; onChange: (ids: string[]) => void }) {
+/** The words for what the firm sells. A product company has product lines and products. */
+export function useWords() {
+  const isProducts = useReference().reference.settings.sells === "products";
+  return isProducts
+    ? { group: "product line", groups: "product lines", item: "product", items: "products", Group: "Product line", Groups: "Product lines", Item: "Product", Items: "Products" }
+    : { group: "practice area", groups: "practice areas", item: "offering", items: "offerings", Group: "Practice area", Groups: "Practice areas", Item: "Offering", Items: "Offerings" };
+}
+
+/** Options for a select, with narrower industries indented below the wider ones. */
+export function IndustryOptions({ only }: { only?: (industry: T.Industry) => boolean }) {
+  const { reference } = useReference();
+  return tree(reference.industries).filter((t) => !only || only(t.industry)).map(({ industry, level }) => (
+    <option key={industry.id} value={industry.id}>{"\u00a0\u00a0\u00a0".repeat(only ? 0 : level)}{industry.name}</option>
+  ));
+}
+
+/** Options for a select of offerings, in a group for each practice area. */
+export function OfferingOptions({ offerings }: { offerings: T.Offering[] }) {
+  const { reference } = useReference();
+  const words = useWords();
+  const options = (practiceId: string | null) => offerings.filter((o) => o.practiceId === practiceId).map((o) => <option key={o.id} value={o.id}>{o.name}</option>);
+  const loose = options(null);
+  return (
+    <>
+      {reference.practices.map((p) => {
+        const found = options(p.id);
+        return found.length > 0 && <optgroup key={p.id} label={p.name}>{found}</optgroup>;
+      })}
+      {loose.length > 0 && <optgroup label={`No ${words.group}`}>{loose}</optgroup>}
+    </>
+  );
+}
+
+export function Checks({ label, options, value, onChange, hint }: { label: string; options: { id: string; name: string; level?: number }[]; value: string[]; onChange: (ids: string[]) => void; hint?: string }) {
+  return (
+    <fieldset className="roles">
+      <legend>{label}</legend>
+      {hint && <small>{hint}</small>}
+      <div className={options.some((o) => o.level !== undefined) ? "nested" : ""}>
+        {options.map((o) => (
+          <label key={o.id} className="check" style={o.level ? { marginLeft: o.level * 24 } : undefined}>
+            <input type="checkbox" checked={value.includes(o.id)} onChange={(e) => onChange(e.target.checked ? [...value, o.id] : value.filter((x) => x !== o.id))} />{o.name}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+/** Checkboxes for personas, in a group for each industry. */
+export function RolePicker({ label, value, onChange, only }: { label: string; value: string[]; onChange: (ids: string[]) => void; only?: (p: T.Persona) => boolean }) {
   const { reference } = useReference();
   return (
     <fieldset className="roles">
       <legend>{label}</legend>
-      {reference.industries.map((i) => (
-        <div key={i.id}>
-          {reference.industries.length > 1 && <h4>{i.name}</h4>}
-          {reference.personas.filter((p) => p.industryId === i.id).map((p) => (
-            <label key={p.id} className="check"><input type="checkbox" checked={value.includes(p.id)} onChange={(e) => onChange(e.target.checked ? [...value, p.id] : value.filter((x) => x !== p.id))} />{p.name}</label>
-          ))}
-        </div>
-      ))}
+      {tree(reference.industries).map(({ industry: i }) => {
+        const personas = reference.personas.filter((p) => p.industryId === i.id && !p.archived && (!only || only(p)));
+        return personas.length > 0 && (
+          <div key={i.id}>
+            <h4>{i.name}</h4>
+            {personas.map((p) => (
+              <label key={p.id} className="check"><input type="checkbox" checked={value.includes(p.id)} onChange={(e) => onChange(e.target.checked ? [...value, p.id] : value.filter((x) => x !== p.id))} />{p.name}</label>
+            ))}
+          </div>
+        );
+      })}
     </fieldset>
   );
+}
+
+/** A text area where each line is one item. */
+export function Lines({ label, hint = "One on each line", rows = 3, value, onChange }: { label: string; hint?: string; rows?: number; value: string[]; onChange: (lines: string[]) => void }) {
+  const [text, setText] = useState(value.join("\n"));
+  const change = (next: string) => {
+    setText(next);
+    onChange(next.split("\n").map((v) => v.trim()).filter(Boolean));
+  };
+  return <Field label={label} hint={hint}><textarea rows={Math.max(rows, value.length + 1)} value={text} onChange={(e) => change(e.target.value)} /></Field>;
+}
+
+/** Shows a rate only for a group that is large enough. */
+export function Results({ tally }: { tally: Tally | undefined }) {
+  if (!tally) return <span className="muted">Nobody contacted yet</span>;
+  const rate = tally.contacted >= MIN_GROUP ? `, ${Math.round((tally.positive / tally.contacted) * 100)}%` : "";
+  return <>{plural(tally.positive, "positive reply", "positive replies")} from {plural(tally.contacted, "person", "people")}{rate}</>;
 }
 
 export const CHANNEL: Record<T.Channel, string> = { email: "Email", linkedin: "LinkedIn message", linkedin_post: "LinkedIn post", phone: "Phone call" };

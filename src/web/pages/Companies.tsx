@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
+import { leaves, tree, within } from "../../shared/catalog.ts";
 import { STATES, stateOf } from "../../shared/places.ts";
 import type * as T from "../../shared/types.ts";
 import { type CompanyRow, call, useData } from "../api.ts";
-import { Dialog, Empty, Field, Loading, Page, fullDay, plural, useAction, useIndustryPath, useReference } from "../ui.tsx";
+import { Dialog, Empty, Field, IndustryOptions, Loading, Page, fullDay, plural, useAction, useIndustryPath, useReference } from "../ui.tsx";
 import { Place } from "./People.tsx";
 
 export function Companies() {
@@ -13,7 +14,7 @@ export function Companies() {
   const [adding, setAdding] = useState(false);
   if (!data) return <Loading error={error} />;
   const isMap = params.get("view") === "map";
-  const groups = reference.industries.map((industry) => ({ industry, rows: data.filter((c) => c.industryId === industry.id) })).filter((g) => g.rows.length > 0);
+  const groups = tree(reference.industries).map(({ industry }) => ({ industry, rows: data.filter((c) => c.industryId === industry.id) })).filter((g) => g.rows.length > 0);
   return (
     <Page
       title="Companies"
@@ -135,7 +136,8 @@ function AddCompany({ onClose }: { onClose: () => void }) {
   const { reference, industryId } = useReference();
   const { busy, run } = useAction();
   const navigate = useNavigate();
-  const [form, setForm] = useState({ name: "", about: "", location: "", industryId: industryId || (reference.industries[0]?.id ?? "") });
+  const choices = leaves(reference.industries);
+  const [form, setForm] = useState({ name: "", about: "", location: "", industryId: (choices.find((i) => within(reference.industries, industryId || i.id).has(i.id)) ?? choices[0])?.id ?? "" });
   return (
     <Dialog title="Add company" onClose={onClose}>
       <form
@@ -152,7 +154,7 @@ function AddCompany({ onClose }: { onClose: () => void }) {
         <Field label="Location" hint="Optional. City and state of the head office"><input value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} /></Field>
         <Field label="Industry">
           <select value={form.industryId} onChange={(e) => setForm({ ...form, industryId: e.target.value })}>
-            {reference.industries.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
+            <IndustryOptions only={(i) => choices.includes(i)} />
           </select>
         </Field>
         <button className="primary" disabled={busy !== null}>Add company</button>

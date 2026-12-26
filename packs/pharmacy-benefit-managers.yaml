@@ -1,0 +1,161 @@
+id: pharmacy-benefit-managers
+parentId: healthcare-life-sciences
+name: Pharmacy benefit managers
+summary: >-
+  Companies that run prescription benefits for health plans and employers. They keep the list of
+  covered drugs, negotiate rebates with manufacturers, pay pharmacies and often own a mail or
+  specialty pharmacy.
+pressures:
+  - Clients and lawmakers ask how rebates and fees are divided
+  - Specialty drugs are a growing share of drug cost
+  - Independent pharmacies object to payment rates
+  - Large clients can move to another manager at the end of a contract
+departments: [Clinical pharmacy, Pharmacy network, Member services, Client management, Information technology, Finance, Compliance]
+vocabulary:
+  - { term: Formulary, meaning: "The list of drugs that a plan covers, in price levels" }
+  - { term: Rebate, meaning: "Money that a manufacturer returns after a drug is sold" }
+  - { term: Spread pricing, meaning: "The client pays more for a drug than the pharmacy receives, and the manager keeps the difference" }
+  - { term: Specialty drug, meaning: "A drug with a high cost or special handling" }
+  - { term: Adjudication, meaning: "The automatic decision on a pharmacy claim, usually in seconds" }
+topics:
+  - { name: Price disclosure, words: [rebate, transparency, spread pricing, disclosure, pass-through] }
+  - { name: Clinical programs, words: [formulary, prior authorization, specialty, adherence, biosimilar] }
+  - { name: Pharmacies, words: [pharmacy network, independent pharmacies, reimbursement, audit] }
+  - { name: Members and clients, words: [member services, call volume, client retention, implementation, complaints, contact center] }
+  - { name: Systems, words: [adjudication, claims platform, legacy, single platform, applications, cybersecurity] }
+  - { name: Growth, words: [acquisition, acquire, merger, new client, expansion] }
+  - { name: Artificial intelligence, words: [artificial intelligence, AI tools, algorithm, automation] }
+events:
+  - name: Merger or acquisition
+    words: [merger, acquire, acquisition]
+    personaIds: [pbm-cio, pbm-operations, pbm-cfo]
+    departments: [Information technology, Finance]
+    lastsDays: 240
+  - name: New rule on prices
+    words: [transparency law, disclosure rule, new law, settlement]
+    personaIds: [pbm-compliance, pbm-cfo, pbm-clients]
+    departments: [Compliance, Finance, Client management]
+    lastsDays: 240
+  - name: New or lost client
+    words: [new client, contract award, will move, renewal]
+    personaIds: [pbm-clients, pbm-operations, pbm-member]
+    departments: [Client management, Member services]
+    lastsDays: 180
+  - name: New leader
+    words: [appointed, named, joins as, will succeed]
+    personaIds: [pbm-clinical, pbm-cio, pbm-operations, pbm-cfo]
+    departments: [Clinical pharmacy]
+    lastsDays: 120
+personas:
+  - id: pbm-clinical
+    name: Chief pharmacy officer
+    kind: Front line
+    buyingRole: decides
+    responsibilities: Owns the list of covered drugs, clinical rules and prior authorization for drugs.
+    measures: [Drug cost for each member, Use of lower-cost drugs, Days to decide a request, Patients who take their medicine as planned]
+    problems:
+      - New specialty drugs arrive faster than the clinical team can review them
+      - Prescribers do not know which drug is covered until the pharmacy refuses it
+    challenges:
+      - A change to the covered list affects patients who are stable on a drug
+      - Clinical and financial goals can point to different drugs
+    opportunities:
+      - Set a standard review for new specialty drugs
+      - Tell prescribers about a change before the patient is at the pharmacy
+    titles: [chief pharmacy officer, chief clinical officer, vice president clinical pharmacy, vice president formulary]
+  - id: pbm-cio
+    name: Chief information officer
+    kind: Technology
+    buyingRole: decides
+    responsibilities: Runs the claims system that answers pharmacies in seconds, and the data that clients receive.
+    measures: [Claims system availability, Response time, Time to set up a client, Open security findings]
+    problems:
+      - Each client has special rules in the claims system
+      - A short outage stops prescriptions across the country
+    challenges:
+      - Clients refuse to give up a special rule
+      - Changes are not possible in the weeks before the new plan year
+    opportunities:
+      - Reduce special rules to a set of standard options
+      - Test client setup automatically before the start date
+    titles: [chief information officer, chief technology officer, vice president information technology]
+  - id: pbm-member
+    name: Member and pharmacy services leader
+    kind: Customer access
+    buyingRole: influences
+    responsibilities: Runs calls from members and from pharmacies, including mail and specialty orders.
+    measures: [Wait time, Problems solved on the first call, Late mail orders, Complaints to clients]
+    problems:
+      - A member calls the plan, the pharmacy and the manager about one refused prescription
+      - Specialty patients wait for a first shipment while forms move between offices
+    challenges:
+      - Each client has different benefits, so staff need many scripts
+      - A complaint goes to the client before it reaches this team
+    opportunities:
+      - Give one person the whole first order of a specialty patient
+      - Show staff the exact reason for a refusal and the next step
+    titles: [vice president member services, director contact center, vice president specialty operations, vice president customer care]
+  - id: pbm-operations
+    name: Operations and network leader
+    kind: Operations
+    buyingRole: decides
+    responsibilities: Runs the pharmacy network, pharmacy payment, client setup and mail operations.
+    measures: [Client setups that are on time, Payment disputes, Pharmacies in the network, Cost for each claim]
+    problems:
+      - Most client setups finish in the last days before the start date
+      - Pharmacies dispute payments, and each dispute is worked by hand
+    challenges:
+      - Nearly all large clients start on the same day of the year
+      - Client documents describe benefits in different ways
+    opportunities:
+      - Start client setup from one standard document
+      - Group payment disputes by cause and correct the cause
+    titles: [chief operating officer, vice president operations, vice president network, vice president implementation]
+  - id: pbm-cfo
+    name: Chief financial officer
+    kind: Finance
+    buyingRole: decides
+    responsibilities: Owns results, rebate income and guarantees to clients.
+    measures: [Income for each claim, Rebates collected on time, Payments for missed guarantees]
+    problems:
+      - Rebate income arrives months after the prescription
+      - New contract types replace income that came from price differences
+    challenges:
+      - Contracts with clients and manufacturers measure the same drug in different ways
+      - New rules can change a price model in the middle of a contract
+    opportunities:
+      - Compare each guarantee with actual results each month
+      - Model income under full disclosure before a client asks for it
+    titles: [chief financial officer, vice president finance, vice president rebate operations, vice president trade relations]
+  - id: pbm-compliance
+    name: Compliance and regulatory leader
+    kind: Risk and compliance
+    buyingRole: can block
+    responsibilities: Follows state and federal rules on prices, pharmacy payment and disclosure.
+    measures: [Late state reports, Open audit findings, Contracts reviewed before signature]
+    problems:
+      - States ask for different price reports on different dates
+      - Client contracts contain promises that nobody tracks
+    challenges:
+      - New state laws arrive with little time to prepare
+      - Finance data was not designed for public reports
+    opportunities:
+      - Make one data set that fills all state reports
+      - Keep a list of contract promises, with an owner for each
+    titles: [chief compliance officer, vice president compliance, vice president regulatory affairs, vice president government affairs]
+  - id: pbm-clients
+    name: Client management leader
+    kind: Client accounts
+    buyingRole: influences
+    responsibilities: Keeps health plans and employers as clients, and explains results and prices to them.
+    measures: [Clients who renew, Client satisfaction, Time to answer a client request]
+    problems:
+      - Clients ask where each dollar goes, and the answer takes weeks
+      - Consultants run a new bid at each renewal
+    challenges:
+      - Account teams do not control the data or the price terms
+      - One missed guarantee can decide a renewal
+    opportunities:
+      - Prepare a clear statement of rebates and fees for each client
+      - Review results with the client in the year before renewal
+    titles: [chief client officer, vice president account management, vice president client management, vice president client services]

@@ -17,22 +17,74 @@ const ago = (days: number) => addDays(today(), -days);
 
 /** Adds new packs and new text in old ones. It runs at each start, so a change to a pack does not need a reset. */
 export function loadPacks(store: Store): void {
-  for (const file of readdirSync(join(ROOT, "packs")).filter((f) => f.endsWith(".yaml"))) {
+  // A wider industry must be in the database before the industries that are part of it.
+  for (const sector of load(`packs/${SECTORS}`).sectors) save(store, "industries", { ...NO_DETAILS, ...sector });
+  for (const file of readdirSync(join(ROOT, "packs")).filter((f) => f.endsWith(".yaml") && f !== SECTORS)) {
     const { personas, ...industry } = load(`packs/${file}`);
-    save(store, "industries", industry);
-    for (const persona of personas) save(store, "personas", { ...persona, industryId: industry.id });
+    save(store, "industries", { parentId: null, ...industry });
+    for (const persona of personas) save(store, "personas", { challenges: [], opportunities: [], ...persona, industryId: industry.id });
   }
 }
 
+const SECTORS = "sectors.yaml";
+const NO_DETAILS = { parentId: null, departments: [], vocabulary: [], topics: [], events: [] };
+
+/** A record that a person changed in the app keeps those changes. */
 function save(store: Store, table: "industries" | "personas", { id, ...row }: any): void {
-  if (store.find(table, id)) store.update(table, id, row);
-  else store.insert(table, { id, ...row });
+  const saved = store.find(table, id);
+  if (!saved) store.insert(table, { id, editedOn: null, ...(table === "personas" ? { notes: "", archived: false } : {}), ...row });
+  else if (!saved.editedOn) store.update(table, id, row);
+}
+
+/**
+ * Prepares a database from version 0.3 or earlier. It runs one time and changes only what is empty or never edited.
+ * It adds the new sample records only while the invented firm is still in Setup.
+ */
+export function upgradeCatalog(store: Store): void {
+  if (store.note(CATALOG)) return;
+  const personas = store.all("personas");
+  for (const o of store.all("offerings").filter((x) => x.industryIds.length === 0 && x.kinds.length === 0)) {
+    store.update("offerings", o.id, { industryIds: [...new Set(personas.filter((p) => o.personaIds.includes(p.id)).map((p) => p.industryId))] });
+  }
+  const isSampleFirm = store.settings().senderFirm === load("sample/firm.yaml").settings.senderFirm;
+  if (isSampleFirm) {
+    loadCatalog(store);
+    const workflow = new Workflow(store, new LocalEngine());
+    for (const entry of load("sample/companies.yaml").companies) if (entry.addedLater && !store.find("companies", entry.id)) loadCompany(workflow, entry);
+  }
+  store.saveNote(CATALOG, today());
+}
+
+const CATALOG = "catalog";
+/** The personas that two sample offerings had before version 0.4. If they are the same, nobody changed them. */
+const OLD_PERSONAS: Record<string, string> = {
+  "systems-after-merger": "cio,cfo,bank-cio,bank-cfo,bank-coo",
+  "ai-oversight": "cio,cmio,compliance,bank-cio,bank-risk,bank-digital",
+  "risk-contract-data": "cfo,cmio",
+};
+
+/** Adds the sample practice areas, offerings and partners that are missing. */
+function loadCatalog(store: Store): void {
+  const { practices, offerings, partners, joints } = load("sample/firm.yaml");
+  for (const practice of practices) if (!store.find("practices", practice.id)) store.insert("practices", practice);
+  for (const offering of offerings) {
+    const saved = store.find("offerings", offering.id);
+    if (!saved) store.insert("offerings", { ...offering, archived: false });
+    else {
+      const { practiceId, industryIds, kinds, personaIds } = offering;
+      if (!saved.practiceId) store.update("offerings", saved.id, { practiceId });
+      if (saved.personaIds.join() === OLD_PERSONAS[saved.id]) store.update("offerings", saved.id, { industryIds, kinds, personaIds });
+    }
+  }
+  for (const partner of partners) if (!store.find("partners", partner.id)) store.insert("partners", partner);
+  for (const joint of joints) if (!store.find("joints", joint.id)) store.insert("joints", joint);
 }
 
 export function loadSample(store: Store): void {
   const firm = load("sample/firm.yaml");
   store.saveSettings(firm.settings);
-  for (const offering of firm.offerings) store.insert("offerings", offering);
+  loadCatalog(store);
+  store.saveNote(CATALOG, today());
 
   const workflow = new Workflow(store, new LocalEngine());
   for (const entry of load("sample/companies.yaml").companies) loadCompany(workflow, entry);

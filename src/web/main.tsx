@@ -10,16 +10,21 @@ import { Campaign } from "./pages/Campaign.tsx";
 import { Campaigns } from "./pages/Campaigns.tsx";
 import { Companies } from "./pages/Companies.tsx";
 import { Company } from "./pages/Company.tsx";
+import { Industries } from "./pages/Industries.tsx";
+import { Offering } from "./pages/Offering.tsx";
+import { Offerings } from "./pages/Offerings.tsx";
 import { People } from "./pages/People.tsx";
+import { ComparePersonas, Persona, Personas } from "./pages/Personas.tsx";
 import { ReportPage } from "./pages/Report.tsx";
 import { Setup } from "./pages/Setup.tsx";
 import { Today } from "./pages/Today.tsx";
-import { Loading, Notices, Page, ReferenceContext, dollars } from "./ui.tsx";
+import { IndustryOptions, Loading, Notices, Page, ReferenceContext, dollars } from "./ui.tsx";
 
 const LINKS = [
   ["/", "Today"], ["/companies", "Companies"], ["/people", "People"], ["/campaigns", "Campaigns"],
-  ["/calendar", "Calendar"], ["/report", "Report"], ["/setup", "Setup"],
+  ["/calendar", "Calendar"], ["/report", "Report"],
 ] as const;
+const LIBRARY = [["/industries", "Industries"], ["/personas", "Personas"], ["/setup", "Setup"]] as const;
 
 const INDUSTRY_KEY = "industry";
 
@@ -42,11 +47,14 @@ function App() {
           <span>Industry</span>
           <select value={industryId} onChange={(e) => setIndustry(e.target.value)}>
             <option value="">All industries</option>
-            {reference.industries.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
+            <IndustryOptions />
           </select>
         </label>
         <nav aria-label="Main">
           {LINKS.map(([to, label]) => <NavLink key={to} to={to} end={to === "/"}>{label}</NavLink>)}
+          <hr />
+          <NavLink to="/offerings">{reference.settings.sells === "products" ? "Products" : "Offerings"}</NavLink>
+          {LIBRARY.map(([to, label]) => <NavLink key={to} to={to}>{label}</NavLink>)}
         </nav>
         <p className="mode">
           {reference.engine === "claude" ? (
@@ -66,6 +74,13 @@ function App() {
           <Route path="/campaigns/:id" element={<Campaign />} />
           <Route path="/calendar" element={<Calendar />} />
           <Route path="/report" element={<ReportPage />} />
+          <Route path="/offerings" element={<Offerings />} />
+          <Route path="/offerings/:id" element={<Offering />} />
+          <Route path="/industries" element={<Industries />} />
+          <Route path="/industries/:id" element={<Industries />} />
+          <Route path="/personas" element={<Personas />} />
+          <Route path="/personas/compare/:kind" element={<ComparePersonas />} />
+          <Route path="/personas/:id" element={<Persona />} />
           <Route path="/setup" element={<Setup />} />
           <Route path="*" element={<Page title="Page not found"><p>Use the menu to continue.</p></Page>} />
         </Routes>

@@ -53,6 +53,25 @@ export interface PostContext {
   settings: T.Settings;
 }
 
+export interface DevelopContext {
+  subject: T.Subject;
+  record: T.Industry | T.Persona | T.Offering;
+  /** The industry with the wider ones that contain it. An offering can have more than one. */
+  path: string[];
+  /** The personas that an offering is for. */
+  chosen: T.Persona[];
+  personas: T.Persona[];
+  industryNames: Map<string, string>;
+  /** Each one has the ids of all its personas, also those that it gets through a kind of role. */
+  offerings: T.Offering[];
+  /** What saved documents say about companies in the industry. */
+  statements: { company: string; text: string }[];
+  talks: T.Talk[];
+  settings: T.Settings;
+}
+
+export type NewSuggestion = Omit<T.Suggestion, "id" | "status">;
+
 /**
  * The steps that need judgment. The app can use Claude or a simple local version.
  * The workflow checks every quote that an engine returns, so an engine is never trusted.
@@ -63,6 +82,8 @@ export interface Engine {
   match(context: MatchContext): Promise<NewMatch[]>;
   draft(context: DraftContext): Promise<{ plan: T.Plan; steps: NewStep[] }>;
   post(context: PostContext): Promise<NewStep>;
+  /** One answer in a conversation about an industry, a persona or an offering. */
+  develop(context: DevelopContext): Promise<{ text: string; asks: string | null; suggestions: NewSuggestion[] }>;
 }
 
 /** Days after the start of a sequence, counted in weekdays. */

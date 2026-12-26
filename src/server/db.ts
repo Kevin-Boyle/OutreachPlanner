@@ -8,15 +8,28 @@ const SCHEMA = `
 create table if not exists settings (key text primary key, value text not null);
 create table if not exists industries (
   id text primary key, name text not null, summary text not null, pressures text not null,
-  departments text not null, vocabulary text not null, topics text not null, events text not null);
+  departments text not null, vocabulary text not null, topics text not null, events text not null,
+  parentId text references industries(id), editedOn text);
 create table if not exists personas (
   id text primary key, industryId text not null references industries(id), name text not null,
   kind text not null default '', buyingRole text not null, responsibilities text not null, measures text not null,
-  problems text not null, titles text not null);
+  problems text not null, titles text not null, challenges text not null default '[]', opportunities text not null default '[]',
+  notes text not null default '', editedOn text, archived integer not null default 0);
+create table if not exists practices (id text primary key, name text not null, summary text not null);
 create table if not exists offerings (
   id text primary key, name text not null, problem text not null, personaIds text not null,
   signs text not null, keywords text not null, proof text not null, useful text not null,
-  question text not null, size text not null, poorFit text not null);
+  question text not null, size text not null, poorFit text not null, practiceId text references practices(id),
+  industryIds text not null default '[]', kinds text not null default '[]', archived integer not null default 0);
+create table if not exists partners (
+  id text primary key, name text not null, summary text not null, contact text not null);
+create table if not exists joints (
+  id text primary key, partnerId text not null references partners(id) on delete cascade,
+  offeringId text not null references offerings(id) on delete cascade, stage text not null,
+  ours text not null, theirs text not null, unique (partnerId, offeringId));
+create table if not exists talks (
+  id text primary key, subject text not null, subjectId text not null, author text not null, text text not null,
+  asks text, suggestions text not null, createdAt text not null);
 create table if not exists companies (
   id text primary key, name text not null, industryId text not null references industries(id),
   domain text not null, about text not null, location text not null default '', cik text not null default '', isSample integer not null);
@@ -89,6 +102,17 @@ const ADDED_COLUMNS: [table: string, column: string, definition: string][] = [
   ["companies", "cik", "text not null default ''"],
   ["messages", "originalBody", "text not null default ''"],
   ["messages", "mailId", "text"],
+  ["industries", "parentId", "text references industries(id)"],
+  ["industries", "editedOn", "text"],
+  ["personas", "challenges", "text not null default '[]'"],
+  ["personas", "opportunities", "text not null default '[]'"],
+  ["personas", "notes", "text not null default ''"],
+  ["personas", "editedOn", "text"],
+  ["personas", "archived", "integer not null default 0"],
+  ["offerings", "practiceId", "text references practices(id)"],
+  ["offerings", "industryIds", "text not null default '[]'"],
+  ["offerings", "kinds", "text not null default '[]'"],
+  ["offerings", "archived", "integer not null default 0"],
 ];
 
 export interface Usage {
@@ -104,6 +128,10 @@ export interface Usage {
 interface Tables {
   industries: T.Industry;
   personas: T.Persona;
+  practices: T.Practice;
+  partners: T.Partner;
+  joints: T.Joint;
+  talks: T.Talk;
   offerings: T.Offering;
   companies: T.Company;
   sources: T.Source;
@@ -126,8 +154,9 @@ type TableName = keyof Tables;
 const JSON_COLUMNS = new Set([
   "pressures", "departments", "vocabulary", "measures", "problems", "titles", "signs", "keywords",
   "proof", "poorFit", "evidence", "personaIds", "plan", "claims", "checks", "topics", "events",
+  "challenges", "opportunities", "industryIds", "kinds", "suggestions",
 ]);
-const BOOLEAN_COLUMNS = new Set(["isSample", "emailVerified", "optedOut", "handled"]);
+const BOOLEAN_COLUMNS = new Set(["isSample", "emailVerified", "optedOut", "handled", "archived"]);
 
 type Cell = string | number | null;
 
@@ -259,6 +288,7 @@ export class NotFound extends Error {}
 export class Refused extends Error {}
 
 export const DEFAULT_SETTINGS: T.Settings = {
+  sells: "services",
   senderName: "",
   senderFirm: "",
   senderEmail: "",

@@ -5,6 +5,7 @@ import { tidyPlace } from "../shared/places.ts";
 import { POSITIVE, lessonsFrom } from "./analysis.ts";
 import { type Day, addDays, addWeekdays, isDay, isWeekday, onWeekday, today } from "./dates.ts";
 import { Refused, type Store } from "./db.ts";
+import { isFor, leaves, personasOf } from "../shared/catalog.ts";
 import { type CompanyContext, type DraftContext, type Engine, MAX_OFFERINGS_PER_PERSONA, type NewStep, STEP_DAYS } from "./engine.ts";
 import { evidenceIsValid, toPassages } from "./evidence.ts";
 import { type IncomingMail, type Mailbox, NotSent, isBounceSender, mailKind, withoutQuotedText } from "./mail.ts";
@@ -46,10 +47,41 @@ export class Workflow {
     return {
       company,
       industry: this.store.get("industries", company.industryId),
-      personas: this.store.all("personas", { industryId: company.industryId }),
+      personas: this.personasIn(company.industryId),
       sources: this.store.all("sources", { companyId }),
       passages: this.store.passagesOf(companyId),
     };
+  }
+
+  private personasIn = (industryId: string) => this.store.all("personas", { industryId, archived: false });
+
+  /** The offerings for one industry. Each one gets the ids of all its personas there, so an engine does not need to know about kinds of role. */
+  offeringsIn(industryId: string): T.Offering[] {
+    const industries = this.store.all("industries");
+    const personas = this.personasIn(industryId);
+    return this.store.all("offerings", { archived: false }).filter((o) => isFor(o, industries, industryId))
+      .map((o) => ({ ...o, personaIds: personasOf(o, personas, industries).map((p) => p.id) }));
+  }
+
+  /** Moves a company to another industry. Its matches are for personas of the old industry, so only the ones in a sequence stay. */
+  moveCompany(companyId: string, industryId: string): void {
+    const { store } = this;
+    this.checkForCompany(industryId);
+    const people = store.all("contacts", { companyId });
+    const sequences = store.all("sequences").filter((s) => people.some((p) => p.id === s.contactId));
+    if (sequences.some((s) => s.status === "active" || s.status === "paused")) throw new Refused("Finish or stop the open sequences at this company before you move it.");
+    const used = new Set(sequences.map((s) => s.matchId));
+    store.transaction(() => {
+      store.update("companies", companyId, { industryId });
+      for (const m of store.all("matches", { companyId })) if (!used.has(m.id)) store.remove("matches", m.id);
+      for (const p of people) store.update("contacts", p.id, { personaId: personaForTitle(p.title, this.personasIn(industryId))?.id ?? null });
+    });
+  }
+
+  /** A company belongs to an industry with nothing below it, so that its personas are clear. */
+  checkForCompany(industryId: string): void {
+    const industry = this.store.get("industries", industryId);
+    if (!leaves(this.store.all("industries")).some((i) => i.id === industryId)) throw new Refused(`${industry.name} contains other industries. Choose one of them.`);
   }
 
   /** Replaces the profile, and the signals that no accepted match uses. `discarded` counts items that failed the quote check. */
@@ -91,7 +123,7 @@ export class Workflow {
   async match(companyId: string): Promise<{ matches: number; discarded: number }> {
     const context = this.companyContext(companyId);
     if (context.passages.length === 0) throw new Refused("Add a source first.");
-    const offerings = this.store.all("offerings");
+    const offerings = this.offeringsIn(context.industry.id);
     const signals = this.store.all("signals", { companyId });
     const statements = this.store.all("statements", { companyId });
     const proposals = await this.engine.match({ ...context, offerings, signals, statements });
@@ -152,7 +184,7 @@ export class Workflow {
       .all("contacts", { companyId: company.id })
       .find((c) => (email && c.email.toLowerCase() === email) || c.name.toLowerCase() === input.name.trim().toLowerCase());
     if (twin) throw new Refused(`${twin.name} is already in the list for ${company.name}.`);
-    const persona = personaForTitle(input.title, this.store.all("personas", { industryId: company.industryId }));
+    const persona = personaForTitle(input.title, this.personasIn(company.industryId));
     return this.store.insert("contacts", {
       companyId: company.id,
       name: input.name.trim(),
@@ -323,18 +355,18 @@ export class Workflow {
   /** The industries of the people in the campaign, or of the offering if nobody is in it yet. The most frequent is first. */
   industriesOf(campaign: T.Campaign): string[] {
     const people = this.store.all("sequences", { campaignId: campaign.id }).map((s) => this.store.get("companies", this.store.get("contacts", s.contactId).companyId).industryId);
-    const { personaIds } = this.store.get("offerings", campaign.offeringId);
     const personas = this.store.all("personas");
-    const ids = people.length ? people : personas.filter((p) => personaIds.includes(p.id)).map((p) => p.industryId);
+    const ids = people.length ? people : personasOf(this.store.get("offerings", campaign.offeringId), personas, this.store.all("industries")).map((p) => p.industryId);
     const counts = [...Map.groupBy(ids, (id) => id)].sort(([, a], [, b]) => b.length - a.length);
     return counts.length ? counts.map(([id]) => id) : [personas[0]!.industryId];
   }
 
   async addPost(campaignId: string): Promise<T.Message> {
     const campaign = this.store.get("campaigns", campaignId);
-    const offering = this.store.get("offerings", campaign.offeringId);
     const industry = this.store.get("industries", this.industriesOf(campaign)[0]!);
-    const personas = this.store.all("personas", { industryId: industry.id });
+    const personas = this.personasIn(industry.id);
+    const saved = this.store.get("offerings", campaign.offeringId);
+    const offering = { ...saved, personaIds: personasOf(saved, personas, this.store.all("industries")).map((p) => p.id) };
     const step = await this.engine.post({ offering, industry, personas, settings: this.store.settings() });
     return this.savePost(campaignId, step, addWeekdays(today(), 1), this.engine.name === "claude" ? "claude" : "template");
   }

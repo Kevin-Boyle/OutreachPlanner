@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { describe, expect, it } from "vitest";
 import { Claude, spentThisMonth } from "../src/server/claude.ts";
 import { Store } from "../src/server/db.ts";
+import { talk } from "../src/server/develop.ts";
 import { ClaudeEngine } from "../src/server/engine-claude.ts";
 import { loadPacks, loadSample } from "../src/server/seed.ts";
 import { Workflow } from "../src/server/workflow.ts";
@@ -60,6 +61,22 @@ describe("Claude engine", () => {
     expect(good!.writer).toBe("claude");
     // The prompt must contain only the passages that the match quotes.
     expect(requests[0].messages[0].content).not.toContain("operating loss of $31 million");
+  });
+
+  it("says that a suggestion is general knowledge if the words are not in the conversation or the research", async () => {
+    const edit = (after: string, basis: string, source: string) => ({ field: "problems", action: "add", before: "", after, basis, source, why: "w" });
+    const { requests, store, workflow } = setup([{ content: { reply: "Which one costs the most?", personas: [], offerings: [], industries: [], edits: [
+      edit("Letters cause calls", "you", "letters cause most of the calls"),
+      edit("Calls double in January", "research", "Calls doubled in January, mostly about claim letters."),
+      edit("Staff leave often", "you", "half of my staff leave each year"),
+    ] } }]);
+    const talks = await talk(store, workflow.engine, "persona", "payer-member", "She told me that letters cause most of the calls.");
+    expect(talks[1]!.suggestions.map((s) => s.basis)).toEqual(["you", "research", "general"]);
+    const { messages, system } = requests[0];
+    expect(messages[0].content).toContain("Healthcare and life sciences, Healthcare payers");
+    expect(messages[0].content).toContain("Contact center leader, Banks and credit unions");
+    expect(system).toContain("one persona");
+    expect(store.get("personas", "payer-member").problems).toHaveLength(2);
   });
 
   it.each([

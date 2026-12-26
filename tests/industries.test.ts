@@ -64,13 +64,15 @@ describe("lessons across industries", () => {
       ["shared", "reason to write", ["banks", "healthcare-providers"]],
       ["single", "length of the first email", ["healthcare-providers"]],
       ["single", "offering", ["banks"]],
-      ["try", "offering", ["healthcare-providers"]],
+      ["try", "reason to write", ["healthcare-payers", "pharmacy-benefit-managers"]],
+      ["try", "length of the first email", ["healthcare-payers", "pharmacy-benefit-managers"]],
+      ["try", "offering", ["healthcare-payers", "healthcare-providers", "pharmacy-benefit-managers"]],
     ]);
   });
   it("does not suggest an offering that has no role in the industry", () => {
     const { workflow, store } = withHistory();
-    store.update("offerings", "ai-oversight", { personaIds: ["bank-cio", "bank-risk"] });
-    expect(buildReport(workflow).lessons.some((l) => l.kind === "try")).toBe(false);
+    store.update("offerings", "ai-oversight", { industryIds: ["banks"] });
+    expect(buildReport(workflow).lessons.some((l) => l.kind === "try" && l.topic === "offering")).toBe(false);
   });
   it("says nothing when there are too few people", () => expect(lessonsFrom(sample().store).found).toEqual([]));
   it("does not count an event that came after the message", () => {

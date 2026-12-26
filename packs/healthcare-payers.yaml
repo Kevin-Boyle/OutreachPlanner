@@ -1,0 +1,178 @@
+id: healthcare-payers
+parentId: healthcare-life-sciences
+name: Healthcare payers
+summary: >-
+  Health insurers and health plans. They collect premiums from employers, public programs and
+  members, and pay providers for care. Public insurers file a 10-K, and all of them file financial
+  statements with state regulators.
+pressures:
+  - Medical cost rises faster than premiums
+  - Rules limit how much of the premium can go to administration and profit
+  - Providers and members object to prior authorization
+  - Income from Medicare Advantage depends on quality ratings
+  - Employers ask for proof that programs reduce cost
+departments: [Clinical operations, Member services, Claims, Provider network, Information technology, Finance, Sales and accounts, Compliance]
+vocabulary:
+  - { term: Prior authorization, meaning: "Approval that a plan must give before it pays for some services" }
+  - { term: Medical loss ratio, meaning: "The share of premium that is spent on care" }
+  - { term: Star rating, meaning: "A public quality score for Medicare Advantage plans" }
+  - { term: HEDIS, meaning: "A standard set of measures of care quality for health plans" }
+  - { term: Utilization management, meaning: "The review of whether care is necessary and in the right place" }
+topics:
+  - { name: Prior authorization, words: [prior authorization, utilization management, denial, appeal, turnaround] }
+  - { name: Members, words: [member services, call volume, member experience, enrollment, complaints, contact center] }
+  - { name: Quality, words: [star rating, HEDIS, quality bonus, care gaps] }
+  - { name: Claims and cost, words: [medical loss ratio, medical cost, claims, payment accuracy, premium] }
+  - { name: Systems, words: [claims platform, legacy, single platform, interoperability, applications, cybersecurity] }
+  - { name: Growth, words: [acquisition, acquire, merger, new market, expansion, Medicare Advantage] }
+  - { name: Artificial intelligence, words: [artificial intelligence, AI tools, algorithm, automation] }
+events:
+  - name: Merger or acquisition
+    words: [merger, acquire, acquisition, combined plan]
+    personaIds: [payer-cio, payer-operations, payer-cfo]
+    departments: [Information technology, Claims, Finance]
+    lastsDays: 240
+  - name: New leader
+    words: [appointed, named, joins as, will succeed]
+    personaIds: [payer-medical, payer-cio, payer-operations, payer-cfo]
+    departments: [Clinical operations]
+    lastsDays: 120
+  - name: New product or market
+    words: [launch, will offer, new market, expand, enter]
+    personaIds: [payer-accounts, payer-operations, payer-member]
+    departments: [Sales and accounts, Member services]
+    lastsDays: 180
+  - name: Change in quality rating
+    words: [star rating, quality bonus]
+    personaIds: [payer-medical, payer-cfo, payer-member]
+    departments: [Clinical operations, Finance]
+    lastsDays: 240
+personas:
+  - id: payer-medical
+    name: Chief medical officer
+    kind: Front line
+    buyingRole: decides
+    responsibilities: Owns medical policy, prior authorization and the quality of care that members receive.
+    measures: [Days to decide a request, Appeals that change the decision, Star rating, Medical cost trend]
+    problems:
+      - Nurses and physicians review requests that are almost always approved
+      - Providers send incomplete requests, and each one starts a series of calls and faxes
+    challenges:
+      - A faster decision can look like weaker cost control
+      - Medical policy, systems and staff belong to three different departments
+    opportunities:
+      - Find the services where review changes almost no decisions
+      - Agree with large provider groups on what a complete request contains
+    titles: [chief medical officer, vice president clinical operations, vice president utilization management, vice president medical affairs]
+  - id: payer-cio
+    name: Chief information officer
+    kind: Technology
+    buyingRole: decides
+    responsibilities: Runs claims, enrollment and data systems, security and technology vendors.
+    measures: [Claims processed without a person, System availability, Cost for each member, Project delivery]
+    problems:
+      - Each acquisition brought another claims system
+      - New exchange rules compete with business projects for the same team
+    challenges:
+      - A claims system holds years of contract rules that nobody has written down
+      - A mistake in a change can delay payment to thousands of providers
+    opportunities:
+      - Decide which claims system to keep before the next renewal
+      - Write down the contract rules before a move
+    titles: [chief information officer, chief technology officer, vice president information technology]
+  - id: payer-member
+    name: Member services leader
+    kind: Customer access
+    buyingRole: influences
+    responsibilities: Runs member calls, chat, enrollment help and complaints.
+    measures: [Calls for each member, Problems solved on the first call, Complaints, Member satisfaction]
+    problems:
+      - Members call because they cannot understand a bill or a letter
+      - Calls double in the first weeks of a new plan year
+    challenges:
+      - The answer often depends on the claims, pharmacy and network teams
+      - Temporary staff handle the busiest weeks
+    opportunities:
+      - Rewrite the letters that cause the most calls
+      - Give staff one view of the claim, the benefit and the last contact
+    titles: [vice president member services, vice president member experience, director member services, vice president customer service]
+  - id: payer-operations
+    name: Chief operating officer
+    kind: Operations
+    buyingRole: decides
+    responsibilities: Runs claims, enrollment and provider data.
+    measures: [Days to pay a claim, Payment accuracy, Administrative cost for each member, Claims handled by a person]
+    problems:
+      - Claims stop for the same few reasons, and staff correct them one at a time
+      - Provider directories contain wrong addresses and old affiliations
+    challenges:
+      - Contract terms are different for each provider group
+      - The people who fix a claim do not see why it stopped
+    opportunities:
+      - Remove the causes of the ten most frequent claim exceptions
+      - Give one team the ownership of provider data
+    titles: [chief operating officer, vice president claims operations, vice president operations, vice president provider operations]
+  - id: payer-cfo
+    name: Chief financial officer
+    kind: Finance
+    buyingRole: decides
+    responsibilities: Owns results, premium forecasts and the reserves for claims that have not arrived.
+    measures: [Medical loss ratio, Administrative cost ratio, Forecast accuracy, Reserve accuracy]
+    problems:
+      - Medical cost is known months after the care
+      - A lower quality rating removes income that is already in the plan
+    challenges:
+      - Actuarial, clinical and claims teams use different definitions of the same cost
+      - Premiums are set long before the year begins
+    opportunities:
+      - Bring early signs of cost into the monthly forecast
+      - Connect quality work to the income that depends on it
+    titles: [chief financial officer, chief actuary, vice president finance]
+  - id: payer-digital
+    name: Digital and data leader
+    kind: Digital tools
+    buyingRole: influences
+    responsibilities: Owns the member app, data products and automation.
+    measures: [Members who use the app, Tasks completed online, Decisions made with automation]
+    problems:
+      - Members register for the app once and do not return
+      - Models stay in a test because nobody agrees who approves them
+    challenges:
+      - Members see the plan only when something is wrong
+      - Regulators ask how an automated decision was made
+    opportunities:
+      - Choose three member tasks and make them simple to complete online
+      - Define who approves a model, and what evidence they need
+    titles: [chief digital officer, chief data officer, vice president digital, vice president analytics]
+  - id: payer-compliance
+    name: Compliance leader
+    kind: Risk and compliance
+    buyingRole: can block
+    responsibilities: Answers to state and federal regulators, and reviews vendors and automated decisions.
+    measures: [Open audit findings, Late regulatory filings, Decisions outside the time limit]
+    problems:
+      - Each regulator asks for the same information in a different form
+      - Business teams use automated decisions before a review
+    challenges:
+      - Rules are different in each state
+      - Evidence is spread over many systems
+    opportunities:
+      - Collect evidence once and use it for several audits
+      - Keep one list of automated decisions, with an owner for each
+    titles: [chief compliance officer, vice president compliance, chief privacy officer, vice president regulatory affairs]
+  - id: payer-accounts
+    name: Employer accounts leader
+    kind: Client accounts
+    buyingRole: influences
+    responsibilities: Sells and renews plans for employers, and shows them what they receive for the cost.
+    measures: [Employers who renew, New members, Requests from employers that are late]
+    problems:
+      - Employers ask for reports that take weeks to prepare
+      - Benefits consultants compare plans on price alone
+    challenges:
+      - Account teams depend on data from other departments
+      - Results of a health program take more than one year to appear
+    opportunities:
+      - Agree on one standard report for employers
+      - Show early measures that lead to lower cost
+    titles: [chief growth officer, vice president employer, vice president sales, vice president account management]

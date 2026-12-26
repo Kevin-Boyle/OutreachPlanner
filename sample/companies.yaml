@@ -322,3 +322,130 @@ companies:
       - { id: ts-c2, name: Oluwaseun Trask, title: Chief Risk Officer, email: oluwaseun.trask@tessaline.example, emailVerified: true, linkedin: "", relationship: shared connection, location: "Dunmore Falls, IL" }
       - { id: ts-c3, name: Sunniva Castellblanch, title: "VP, Digital Banking", email: sunniva.c@tessaline.example, emailVerified: true, linkedin: "", relationship: none, location: "Verity, MO" }
       - { id: ts-c4, name: Barnaby Okonedo-Lisle, title: Chief Financial Officer, email: "", emailVerified: false, linkedin: "https://linkedin.example/in/barnaby-okonedo-lisle", relationship: none, location: "Marrow Creek, IA" }
+
+  # Version 0.4 added the two companies below. An older database gets them at the next start.
+  - id: bracken-mutual
+    addedLater: true
+    name: Bracken Mutual Health Plan
+    location: Alder Point, OH
+    industryId: healthcare-payers
+    domain: brackenmutual.example
+    about: Nonprofit health plan with 640,000 members in three states.
+    sources:
+      - title: Annual report to members
+        kind: filing
+        url: https://brackenmutual.example/annual-report
+        daysAgo: 80
+        text: |
+          We received 412,000 requests for prior authorization last year and approved 94 percent of them. Physicians told us that the process is slow. We will remove review for some services, but we have not yet chosen them.
+
+          Call volume in member services doubled in January. The most common reason for a call was a letter about a claim. We will start to use Corvane Service in the contact center next summer.
+
+          We process claims on two systems, because the plan that we bought in 2021 still uses its own. Staff correct 16 of every 100 claims by hand.
+
+          Our medical loss ratio was 91 percent, above our forecast of 88 percent.
+      - title: Bracken Mutual names chief medical officer
+        kind: news
+        url: https://news.example/bracken-cmo
+        daysAgo: 30
+        text: |
+          Bracken Mutual Health Plan has appointed Philippa Achterberg as chief medical officer. "Our reviewers should spend their time on the hard cases," Achterberg said.
+    statements:
+      - { topic: Prior authorization, text: "The plan approved 94 percent of 412,000 requests.", status: stated, quote: "We received 412,000 requests for prior authorization last year and approved 94 percent of them." }
+      - { topic: Members, text: "Calls doubled in January, mostly about claim letters.", status: stated, quote: "The most common reason for a call was a letter about a claim." }
+      - { topic: Systems, text: "The plan runs two claims systems after an acquisition.", status: stated, quote: "We process claims on two systems, because the plan that we bought in 2021 still uses its own." }
+      - { topic: Claims and cost, text: "Staff correct 16 of every 100 claims by hand.", status: stated, quote: "Staff correct 16 of every 100 claims by hand." }
+    signals:
+      - id: bm-cmo
+        title: New chief medical officer
+        summary: The new leader has said in public that review time should go to the hard cases.
+        quote: Bracken Mutual Health Plan has appointed Philippa Achterberg as chief medical officer.
+        daysAgo: 30
+        lastsDays: 120
+        departments: [Clinical operations]
+        personaIds: [payer-medical]
+    matches:
+      - id: bm-m1
+        personaId: payer-medical
+        offeringId: prior-authorization
+        problem: Reviewers read 412,000 requests and approve almost all of them.
+        reason: This leader is new and has already named the problem.
+        counter: The plan may choose the services itself without outside help.
+        fit: 5
+        signal: bm-cmo
+        status: accepted
+        quotes: ["We will remove review for some services, but we have not yet chosen them."]
+      - id: bm-m2
+        personaId: payer-member
+        offeringId: member-service
+        problem: Letters about claims cause the most calls, and calls double in January.
+        reason: This leader owns the calls and will change the contact center system next summer.
+        counter: The team may wait until the new system is in use.
+        fit: 4
+        signal: null
+        status: proposed
+        quotes: ["The most common reason for a call was a letter about a claim."]
+      - id: bm-m3
+        personaId: payer-operations
+        offeringId: claim-exceptions
+        problem: Staff correct 16 of every 100 claims by hand.
+        reason: This leader owns claims cost and accuracy.
+        counter: The plan may move to one claims system first.
+        fit: 4
+        signal: null
+        status: proposed
+        quotes: ["Staff correct 16 of every 100 claims by hand."]
+    contacts:
+      - { id: bm-c1, name: Philippa Achterberg, title: Chief Medical Officer, email: philippa.achterberg@brackenmutual.example, emailVerified: true, linkedin: "", relationship: none, location: "Alder Point, OH" }
+      - { id: bm-c2, name: Desmond Varga-Whitlock, title: "VP, Member Services", email: desmond.vw@brackenmutual.example, emailVerified: true, linkedin: "", relationship: prior contact, location: "Alder Point, OH" }
+      - { id: bm-c3, name: Yewande Solberg, title: Chief Operating Officer, email: yewande.solberg@brackenmutual.example, emailVerified: false, linkedin: "", relationship: none, location: "Corbin Lake, MI" }
+
+  - id: quillfeather
+    addedLater: true
+    name: Quillfeather Rx
+    location: Sable Ridge, MO
+    industryId: pharmacy-benefit-managers
+    domain: quillfeather.example
+    about: Pharmacy benefit manager for 190 employers and 11 health plans.
+    sources:
+      - title: Letter to clients
+        kind: website
+        url: https://quillfeather.example/client-letter
+        daysAgo: 40
+        text: |
+          From next year, each client can ask for a full statement of rebates and fees. Today it takes us about five weeks to prepare one. We know that this is too long.
+
+          Four states now require a price disclosure report, and each report has a different form.
+
+          Our client retention was 88 percent. Two employers left because of a missed service guarantee.
+
+          Independent pharmacies opened 6,100 payment disputes last year. Our team worked each dispute by hand.
+    statements:
+      - { topic: Price disclosure, text: "A full statement of rebates and fees takes about five weeks.", status: stated, quote: "Today it takes us about five weeks to prepare one." }
+      - { topic: Price disclosure, text: "Four states require reports, each in a different form.", status: stated, quote: "Four states now require a price disclosure report, and each report has a different form." }
+      - { topic: Pharmacies, text: "Pharmacies opened 6,100 payment disputes last year.", status: stated, quote: "Independent pharmacies opened 6,100 payment disputes last year." }
+    signals: []
+    matches:
+      - id: qf-m1
+        personaId: pbm-clients
+        offeringId: price-disclosure
+        problem: Clients can soon ask for a full statement, and one takes five weeks to prepare.
+        reason: This leader must give the statement to clients before they decide to renew.
+        counter: The company may already be changing its data.
+        fit: 5
+        signal: null
+        status: accepted
+        quotes: ["Today it takes us about five weeks to prepare one."]
+      - id: qf-m2
+        personaId: pbm-operations
+        offeringId: claim-exceptions
+        problem: The team works 6,100 payment disputes by hand.
+        reason: This leader owns the pharmacy network and its payments.
+        counter: Disputes may fall when price terms change next year.
+        fit: 4
+        signal: null
+        status: proposed
+        quotes: ["Our team worked each dispute by hand."]
+    contacts:
+      - { id: qf-c1, name: Marguerite Oyelaran-Finch, title: "VP, Client Management", email: marguerite.of@quillfeather.example, emailVerified: true, linkedin: "", relationship: none, location: "Sable Ridge, MO" }
+      - { id: qf-c2, name: Tobias Renquist, title: "VP, Network", email: tobias.renquist@quillfeather.example, emailVerified: true, linkedin: "", relationship: none, location: "Sable Ridge, MO" }

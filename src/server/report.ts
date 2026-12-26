@@ -1,4 +1,5 @@
 import type { Tally } from "../shared/compare.ts";
+import { within } from "../shared/catalog.ts";
 import type * as T from "../shared/types.ts";
 import { type Attempt, type Comparison, type Lesson, type Month, REPLIES, type ReportRow, attempts, byMonth, lessonsFrom, tally } from "./analysis.ts";
 import { addDays, today } from "./dates.ts";
@@ -21,9 +22,10 @@ export interface Report {
 /** Counts people, not messages, except in `byStep`. A person who had three emails and one reply is one reply. */
 export function buildReport({ store }: Workflow, industryId?: string): Report {
   const everyone = attempts(store);
-  const isHere = (id: string) => !industryId || id === industryId;
-  const rows = everyone.filter((r) => isHere(r.company.industryId));
   const industries = store.all("industries");
+  const scope = industryId ? within(industries, industryId) : null;
+  const isHere = (id: string) => !scope || scope.has(id);
+  const rows = everyone.filter((r) => isHere(r.company.industryId));
   const personas = store.all("personas").filter((p) => isHere(p.industryId));
   const companies = store.all("companies").filter((c) => isHere(c.industryId));
   const { compared, found } = lessonsFrom(store, everyone.filter((r) => r.isSettled));
@@ -48,7 +50,7 @@ export function buildReport({ store }: Workflow, industryId?: string): Report {
     comparisons: compared.map((c) => ({ ...c, industries: c.industries.filter((i) => isHere(i.id)) })),
     lessons: found.filter((l) => l.industryIds.some(isHere)),
     byIndustry: group(industries, (r) => r.company.industryId),
-    byPersona: group(personas.map((p) => ({ id: p.id, name: industryId || industries.length < 2 ? p.name : `${p.name}, ${industries.find((i) => i.id === p.industryId)!.name.toLowerCase()}` })), (r) => r.contact.personaId),
+    byPersona: group(personas.map((p) => ({ id: p.id, name: scope?.size === 1 ? p.name : `${p.name}, ${industries.find((i) => i.id === p.industryId)!.name.toLowerCase()}` })), (r) => r.contact.personaId),
     byCampaign: group(store.all("campaigns"), (r) => r.campaignId),
     byStep: stepRows(sent, store.all("outcomes"), bySequence),
     gaps: coverageGaps(companies, store.all("matches"), store.all("contacts"), personas),

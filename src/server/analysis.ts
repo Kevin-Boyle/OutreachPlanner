@@ -1,4 +1,5 @@
 import { MIN_GROUP, type Tally, isHigher, likelyRange } from "../shared/compare.ts";
+import { personasOf } from "../shared/catalog.ts";
 import type * as T from "../shared/types.ts";
 import { addDays, today } from "./dates.ts";
 import type { Store } from "./db.ts";
@@ -159,17 +160,23 @@ export function lessons(compared: Comparison[], industries: T.Industry[], canUse
         same.length > 0 && `There is no clear difference in ${same.join(" and ")}.`,
       ].filter(Boolean).join(" ");
       found.push({ kind: ids.length > 1 ? "shared" : "single", topic, industryIds: ids, text: `"${best}" got more positive replies. ${numbers}${limits && ` ${limits}`}` });
-      for (const industry of industries) {
+      const untested = industries.flatMap((industry) => {
         const here = results.find((r) => r.id === industry.id);
         const tried = here?.options.find((o) => o.label === best)?.contacted ?? 0;
         // Without two groups that are large enough, this industry has no answer of its own.
-        const untested = !here?.finding.isClear && tried < MIN_GROUP;
-        if (untested && canUse(industry.id, topic, best)) {
-          found.push({
-            kind: "try", topic, industryIds: [industry.id],
-            text: `"${best}" worked in ${winners.map((w) => w.name).join(" and ")}. In ${industry.name} you have ${tried === 0 ? "not tried it" : `tried it with ${tried} ${tried === 1 ? "person" : "people"}`}.`,
-          });
-        }
+        return !here?.finding.isClear && tried < MIN_GROUP && canUse(industry.id, topic, best) ? [{ ...industry, tried }] : [];
+      });
+      const names = (list: typeof untested) => new Intl.ListFormat("en-US").format(list.map((i) => i.name));
+      const [never, few] = [untested.filter((i) => i.tried === 0), untested.filter((i) => i.tried > 0)];
+      if (untested.length > 0) {
+        found.push({
+          kind: "try", topic, industryIds: untested.map((i) => i.id),
+          text: [
+            `"${best}" worked in ${winners.map((w) => w.name).join(" and ")}.`,
+            never.length > 0 && `You have not tried it in ${names(never)}.`,
+            ...few.map((i) => `In ${i.name} you have tried it with ${i.tried} ${i.tried === 1 ? "person" : "people"}.`),
+          ].filter(Boolean).join(" "),
+        });
       }
     }
   }
@@ -195,11 +202,13 @@ export function lessonsFrom(store: Store, all = attempts(store).filter((r) => r.
   const personas = store.all("personas");
   const offerings = store.all("offerings");
   const compared = comparisons(all, industries);
-  /** An offering or a role can be tried in an industry only if the industry has it. */
+  /** An offering or a role can be tried in an industry only if the industry has it, and has a company. */
+  const inUse = new Set(store.all("companies").map((c) => c.industryId));
   const canUse = (industryId: string, topic: string, option: string) => {
-    const roles = personas.filter((p) => p.industryId === industryId);
+    if (!inUse.has(industryId)) return false;
+    const roles = personas.filter((p) => p.industryId === industryId && !p.archived);
     if (topic === TOPICS.role.topic) return roles.some((p) => p.kind === option);
-    if (topic === TOPICS.offering.topic) return offerings.some((o) => o.name === option && roles.some((p) => o.personaIds.includes(p.id)));
+    if (topic === TOPICS.offering.topic) return offerings.some((o) => o.name === option && !o.archived && personasOf(o, roles, industries).length > 0);
     return true;
   };
   return { compared, found: lessons(compared, industries, canUse) };

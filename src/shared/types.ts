@@ -19,6 +19,10 @@ export type Writer = "claude" | "template" | "you";
 export interface Industry {
   id: string;
   name: string;
+  /** The wider industry that this one is part of, or null at the top level. */
+  parentId: string | null;
+  /** The day when a person changed this record in the app. A pack file no longer replaces it. */
+  editedOn: string | null;
   summary: string;
   pressures: string[];
   departments: string[];
@@ -38,15 +42,59 @@ export interface Persona {
   buyingRole: BuyingRole;
   responsibilities: string;
   measures: string[];
+  /** What goes wrong for this persona, and what they feel first. */
   problems: string[];
+  /** Why the problems are hard to fix. */
+  challenges: string[];
+  /** Where somebody from outside can help. */
+  opportunities: string[];
   titles: string[];
+  /** What you know that is not in the other fields. */
+  notes: string;
+  editedOn: string | null;
+  /** An archived persona stays in old results, but nothing new uses it. */
+  archived: boolean;
+}
+
+/** A group of offerings that one team delivers. */
+export interface Practice {
+  id: string;
+  name: string;
+  summary: string;
+}
+
+/** A company that sells together with you, such as a software maker. It is not a practice area. */
+export interface Partner {
+  id: string;
+  name: string;
+  summary: string;
+  /** Who to speak with at the partner, and how. */
+  contact: string;
+}
+
+export type JointStage = "idea" | "agreed" | "selling";
+/** An offering that you and a partner sell together. */
+export interface Joint {
+  id: string;
+  partnerId: string;
+  offeringId: string;
+  stage: JointStage;
+  /** What each side does. */
+  ours: string;
+  theirs: string;
 }
 
 export interface Offering {
   id: string;
+  /** Null until a person puts the offering in a practice area. */
+  practiceId: string | null;
   name: string;
   problem: string;
-  /** The roles that have this problem. */
+  /** The industries that this offering is for. A wider industry includes the ones below it. Empty means every industry. */
+  industryIds: string[];
+  /** Kinds of role that have this problem in each of those industries. */
+  kinds: string[];
+  /** Single personas that have this problem, in addition to the kinds. */
   personaIds: string[];
   signs: string[];
   keywords: string[];
@@ -55,6 +103,43 @@ export interface Offering {
   question: string;
   size: string;
   poorFit: string[];
+  archived: boolean;
+}
+
+export type Subject = "industry" | "persona" | "offering";
+/** Where a suggestion comes from. A person must check general knowledge before they use it. */
+export type Basis = "you" | "research" | "general";
+
+export type PersonaDraft = Pick<Persona, "name" | "kind" | "buyingRole" | "responsibilities" | "measures" | "problems" | "challenges" | "opportunities" | "titles">;
+export type OfferingDraft = Pick<Offering, "name" | "problem" | "kinds" | "signs" | "keywords" | "useful" | "question" | "size" | "poorFit">;
+export type IndustryDraft = Pick<Industry, "name" | "summary" | "pressures" | "departments" | "topics">;
+
+/** One change that the person can accept or leave out. */
+export type Change =
+  | { kind: "edit"; field: string; action: "add" | "replace" | "remove"; before: string; after: string }
+  | { kind: "persona"; draft: PersonaDraft }
+  | { kind: "offering"; draft: OfferingDraft }
+  | { kind: "industry"; draft: IndustryDraft };
+
+export interface Suggestion {
+  id: string;
+  basis: Basis;
+  why: string;
+  change: Change;
+  status: "open" | "accepted" | "dismissed";
+}
+
+/** One turn in a conversation about an industry, a persona or an offering. */
+export interface Talk {
+  id: string;
+  subject: Subject;
+  subjectId: string;
+  author: "you" | "claude" | "questions";
+  text: string;
+  /** The field that a fixed question asks about. */
+  asks: string | null;
+  suggestions: Suggestion[];
+  createdAt: string;
 }
 
 export interface Company {
@@ -264,6 +349,8 @@ export interface Weights {
 }
 
 export interface Settings {
+  /** Changes the words in the app. The data has the same form for both. */
+  sells: "services" | "products";
   senderName: string;
   senderFirm: string;
   senderEmail: string;

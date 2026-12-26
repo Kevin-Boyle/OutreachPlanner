@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import type * as T from "../../shared/types.ts";
 import { type CampaignRow, call, useData } from "../api.ts";
-import { Dialog, Empty, Field, Loading, Page, useAction, useIndustryPath, useReference } from "../ui.tsx";
+import { Dialog, Empty, Field, Loading, OfferingOptions, Page, useAction, useIndustryPath, useReference, useWords } from "../ui.tsx";
 
 export function Campaigns() {
   const { data, error } = useData<CampaignRow[]>(useIndustryPath("/campaigns"));
@@ -10,10 +10,14 @@ export function Campaigns() {
   const { busy, run } = useAction();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ name: "", offeringId: reference.offerings[0]?.id ?? "" });
+  const words = useWords();
+  const offerings = reference.offerings.filter((o) => !o.archived);
+  // The select shows the groups first, so its first option is not always the first record.
+  const first = [...reference.practices.map((p) => p.id), null].flatMap((id) => offerings.filter((o) => o.practiceId === id))[0];
+  const [form, setForm] = useState({ name: "", offeringId: first?.id ?? "" });
   if (!data) return <Loading error={error} />;
   return (
-    <Page title="Campaigns" lead="A campaign is one offering and the people who have an accepted match for it." actions={<button type="button" className="primary" onClick={() => setOpen(true)}>New campaign</button>}>
+    <Page title="Campaigns" lead={`A campaign is one ${words.item} and the people who have an accepted match for it.`} actions={<button type="button" className="primary" onClick={() => setOpen(true)}>New campaign</button>}>
       {data.length === 0 && <Empty>No campaigns yet.</Empty>}
       {data.length > 0 && (
         <div className="scroll">
@@ -34,9 +38,9 @@ export function Campaigns() {
         <Dialog title="New campaign" onClose={() => setOpen(false)}>
           <form onSubmit={(e) => { e.preventDefault(); run("new", async () => { const c = await call<T.Campaign>("POST", "/campaigns", form); navigate(`/campaigns/${c.id}`); }); }}>
             <Field label="Name"><input required autoFocus value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
-            <Field label="Offering">
+            <Field label={words.Item}>
               <select required value={form.offeringId} onChange={(e) => setForm({ ...form, offeringId: e.target.value })}>
-                {reference.offerings.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+                <OfferingOptions offerings={offerings} />
               </select>
             </Field>
             <button className="primary" disabled={busy !== null}>Create campaign</button>

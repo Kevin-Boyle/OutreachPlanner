@@ -1,5 +1,6 @@
 # This firm, its people and its results are invented. No real client is described here.
 settings:
+  sells: services
   senderName: Rowan Ellery
   senderFirm: Tallgrass & Reed
   senderEmail: rowan@tallgrassreed.example
@@ -8,10 +9,50 @@ settings:
     Plain and direct. Short sentences. Start with the reader's situation, not with our firm.
     One question at the end. No compliments and no urgency.
   writingSamples: ""
+# A practice area is a group of offerings that one team delivers. A product company can call it a product line.
+practices:
+  - id: customer-access
+    name: Customer and patient access
+    summary: Makes it simple for people to get an appointment, an account or an answer.
+  - id: workforce-operations
+    name: Workforce and operations
+    summary: Removes work that takes skilled people away from what they were hired to do.
+  - id: data-ai
+    name: Data and AI
+    summary: Gives teams one set of numbers, and control over the tools that use them.
+  - id: technology
+    name: Technology and systems
+    summary: Decides what to keep, what to replace and in what order.
+  - id: regulation
+    name: Rules and regulators
+    summary: Turns a new rule into a process that people can follow and prove.
+# The partners are invented too. A joint offering is one that the firm and the partner sell together.
+partners:
+  - id: northlight
+    name: Northlight Cloud
+    summary: Cloud hosting and data tools. Its sales team pays for early work if a customer moves data to its service.
+    contact: Ask the regional partner manager before a first meeting with a shared customer.
+  - id: corvane
+    name: Corvane Service
+    summary: Software for contact centers and customer records.
+    contact: The healthcare team and the banking team are separate. Contact the correct one.
+  - id: meridant
+    name: Meridant Health Records
+    summary: An electronic health record for hospitals and clinics.
+    contact: Meridant introduces partners only after a hospital asks.
+joints:
+  - { id: joint-member-service, partnerId: corvane, offeringId: member-service, stage: selling, ours: "We rewrite the letters and design the service process.", theirs: "Corvane supplies the screen that shows the claim, the benefit and the last contact." }
+  - { id: joint-access, partnerId: corvane, offeringId: access-redesign, stage: agreed, ours: "We reduce the scheduling rules and train the central team.", theirs: "Corvane supplies the contact center software." }
+  - { id: joint-access-records, partnerId: meridant, offeringId: access-redesign, stage: idea, ours: "We agree on the scheduling rules with each clinic.", theirs: "Meridant changes the schedule templates in the health record." }
+  - { id: joint-risk-data, partnerId: northlight, offeringId: risk-contract-data, stage: selling, ours: "We define the shared numbers with finance and clinical teams.", theirs: "Northlight hosts the data and pays for the first eight weeks." }
+  - { id: joint-merger, partnerId: northlight, offeringId: systems-after-merger, stage: agreed, ours: "We decide which systems to keep.", theirs: "Northlight moves the systems that remain." }
 offerings:
   - id: access-redesign
+    practiceId: customer-access
     name: Patient access redesign
     problem: Patients call more than once to get one appointment because each clinic keeps its own scheduling rules.
+    industryIds: [healthcare-providers]
+    kinds: []
     personaIds: [patient-access, coo]
     signs: [Long waits for appointments, A plan to centralize scheduling, High rates of abandoned calls]
     keywords: [appointment, scheduling, wait, contact center, call center, referral]
@@ -23,8 +64,11 @@ offerings:
     size: 12 to 20 weeks
     poorFit: [Scheduling is already central for all clinics, A replacement of the health record starts within six months]
   - id: nursing-time
+    practiceId: workforce-operations
     name: Nursing time and virtual nursing
     problem: Bedside nurses spend much of a shift on admission, discharge and documentation work that a remote nurse can do.
+    industryIds: [healthcare-providers]
+    kinds: []
     personaIds: [cno, coo]
     signs: [High nurse turnover, Agency labor cost, A virtual nursing pilot]
     keywords: [nurse, nursing, turnover, agency labor, virtual nursing, staffing, vacancy]
@@ -36,9 +80,12 @@ offerings:
     size: 16 to 24 weeks
     poorFit: [Nurse vacancy is already below 5 percent, There is no executive owner in nursing]
   - id: systems-after-merger
+    practiceId: technology
     name: Systems plan after a merger
     problem: After a merger, two of everything stays in place because nobody has agreed which system to keep.
-    personaIds: [cio, cfo, bank-cio, bank-cfo, bank-coo]
+    industryIds: []
+    kinds: [Technology, Finance]
+    personaIds: [bank-coo]
     signs: [A signed merger or affiliation, More than one health record or core system, A savings target from combining systems]
     keywords: [merger, affiliation, electronic health record, core system, single platform, legacy, applications, combined system]
     proof:
@@ -48,9 +95,12 @@ offerings:
     size: 10 weeks for the plan, then 6 to 12 months
     poorFit: [The merger is not signed, Both organizations already use one main system]
   - id: risk-contract-data
+    practiceId: data-ai
     name: Data for risk contracts
     problem: Finance and clinical teams use different numbers for the same patients, so income under risk contracts is hard to forecast.
-    personaIds: [cfo, cmio]
+    industryIds: [healthcare-providers, healthcare-payers]
+    kinds: []
+    personaIds: [cfo, cmio, payer-cfo, payer-medical]
     signs: [Growth in value-based contracts, A shared savings program, Forecast errors in contract income]
     keywords: [value-based, shared savings, risk contract, claims data, population health]
     proof:
@@ -60,9 +110,12 @@ offerings:
     size: 14 to 18 weeks
     poorFit: [Less than 10 percent of revenue is under risk contracts]
   - id: ai-oversight
+    practiceId: data-ai
     name: AI use and oversight
     problem: Departments buy AI tools faster than anyone can review them, and few leaders can list the tools in use.
-    personaIds: [cio, cmio, compliance, bank-cio, bank-risk, bank-digital]
+    industryIds: []
+    kinds: [Technology, Digital tools, Risk and compliance]
+    personaIds: []
     signs: [Ambient documentation pilots, A new AI committee, Public statements about AI]
     keywords: [artificial intelligence, ambient, AI tools, algorithm, governance]
     proof:
@@ -72,8 +125,11 @@ offerings:
     size: 8 to 12 weeks
     poorFit: [A review process already covers all AI tools]
   - id: account-opening
+    practiceId: customer-access
     name: Account opening redesign
     problem: New customers start an online application and stop before the end, because the checks were designed for a branch.
+    industryIds: [banks]
+    kinds: []
     personaIds: [bank-digital, bank-retail]
     signs: [Many applications not finished, A new online account, A deposit growth target]
     keywords: [account opening, application, abandoned, new accounts, identity check]
@@ -84,3 +140,123 @@ offerings:
     question: At which screen do most people stop?
     size: 10 to 14 weeks
     poorFit: [The core system changes within a year, Online accounts are not a priority]
+  - id: member-service
+    practiceId: customer-access
+    name: Member service redesign
+    problem: Members call about letters and refused claims that they do not understand, and staff cannot see why the decision was made.
+    industryIds: [healthcare-payers, pharmacy-benefit-managers]
+    kinds: [Customer access]
+    personaIds: []
+    signs: [Calls double at the start of a plan year, Complaints about letters, A new contact center system]
+    keywords: [member services, call volume, complaints, contact center, first call]
+    proof:
+      - One health plan rewrote 12 letters and received 22 percent fewer calls about them.
+    useful: the 12 letters that most often cause a call, with a plain version of each one
+    question: Which letter causes the most calls today?
+    size: 10 to 14 weeks
+    poorFit: [The contact center moves to an outside company this year]
+  - id: first-call
+    practiceId: customer-access
+    name: Answers on the first call
+    problem: Staff search several screens for an answer, so simple questions take long and difficult ones wait.
+    industryIds: []
+    kinds: [Customer access]
+    personaIds: []
+    signs: [Long waits on the phone, High staff turnover in the contact center, Many repeat calls]
+    keywords: [abandoned, hold time, repeat calls, several screens]
+    proof:
+      - A regional service center raised the share of questions solved on the first call from 61 to 74 percent.
+    useful: a one-page test that finds the ten questions that take the most staff time
+    question: Which questions do your best people answer from memory?
+    size: 8 to 12 weeks
+    poorFit: [Most contacts are already online]
+  - id: finish-projects
+    practiceId: workforce-operations
+    name: Fewer projects, finished
+    problem: Too many projects compete for the same few people, so most of them slow down after a good start.
+    industryIds: []
+    kinds: [Operations]
+    personaIds: []
+    signs: [A long list of priorities, Projects that are late, A new operating leader]
+    keywords: [initiatives, behind schedule, project delivery, priorities]
+    proof:
+      - One organization went from 44 open projects to 17 and finished 12 of them in nine months.
+    useful: the one-page form we use to decide which projects to stop
+    question: Which project would you stop if you could stop only one?
+    size: 6 weeks, then a monthly review
+    poorFit: [One large program already uses all the capacity]
+  - id: claim-exceptions
+    practiceId: workforce-operations
+    name: Claim exceptions
+    problem: Claims stop for the same few reasons, and staff correct them one at a time.
+    industryIds: [healthcare-payers, pharmacy-benefit-managers]
+    kinds: [Operations]
+    personaIds: [payer-cio]
+    signs: [Late claim payment, Growth in manual claims work, Disputes with providers or pharmacies]
+    keywords: [claims, by hand, manual, payment accuracy, dispute, backlog]
+    proof:
+      - One plan removed four causes and cut manual claims from 18 to 11 for each 100.
+    useful: a short method to group stopped claims by cause
+    question: Do the people who correct a claim ever see why it stopped?
+    size: 12 to 16 weeks
+    poorFit: [A new claims system starts within six months]
+  - id: monthly-forecast
+    practiceId: data-ai
+    name: Forecast that people trust
+    problem: Each team brings its own number to the forecast meeting, so the meeting is about the numbers and not about the decision.
+    industryIds: []
+    kinds: [Finance]
+    personaIds: []
+    signs: [Results that miss the forecast, A new finance leader, Several reports for one number]
+    keywords: [forecast, guidance, variance, reserve]
+    proof:
+      - A finance team cut its forecast from nine working days to four.
+    useful: a list of the definitions that finance and operations most often use in different ways
+    question: Which number do you argue about most?
+    size: 8 to 10 weeks
+    poorFit: [A new finance system starts this year]
+  - id: vendor-contracts
+    practiceId: technology
+    name: Technology contract review
+    problem: Contracts renew before anyone asks if the tool is still used.
+    industryIds: []
+    kinds: [Technology, Finance]
+    personaIds: []
+    signs: [A savings target, Many small vendors, A large contract that ends within a year]
+    keywords: [vendors, contracts, renewal, licenses]
+    proof:
+      - A review of 210 contracts found 34 for tools that nobody had opened in six months.
+    useful: the list of renewal dates and notice periods we ask for first
+    question: Which three contracts renew next, and who decides?
+    size: 6 to 8 weeks
+    poorFit: [A central purchasing team already reviews each renewal]
+  - id: prior-authorization
+    practiceId: regulation
+    name: Prior authorization redesign
+    problem: Clinical staff review requests that are almost always approved, while urgent ones wait.
+    industryIds: [healthcare-payers, pharmacy-benefit-managers]
+    kinds: [Front line]
+    personaIds: [payer-operations]
+    signs: [Complaints from physicians, New time limits for a decision, A high share of appeals that succeed]
+    keywords: [prior authorization, utilization management, appeal, turnaround, approved]
+    proof:
+      - One plan stopped review for 140 services, and approvals for the rest took two days less.
+    useful: the four measures that show which services do not need review
+    question: For how many services do you approve more than 95 of 100 requests?
+    size: 12 to 18 weeks
+    poorFit: [Review is done by an outside company under a long contract]
+  - id: price-disclosure
+    practiceId: regulation
+    name: Price and rebate disclosure
+    problem: Clients and states ask where each dollar goes, and the answer takes weeks because the data was built for payment.
+    industryIds: [pharmacy-benefit-managers]
+    kinds: [Client accounts, Risk and compliance]
+    personaIds: [pbm-cfo]
+    signs: [A new state disclosure law, Clients that ask for full disclosure, A settlement about prices]
+    keywords: [rebate, transparency, disclosure, spread pricing, pass-through]
+    proof:
+      - One manager answered nine state reports from one data set, in 11 days and not in 40.
+    useful: a table that compares the data fields in state price reports
+    question: How long does it take to show one client every fee and rebate?
+    size: 12 to 16 weeks
+    poorFit: [The company already publishes a full statement for each client]

@@ -8,7 +8,7 @@ import { Store } from "./db.ts";
 import { ClaudeEngine } from "./engine-claude.ts";
 import { LocalEngine } from "./engine-local.ts";
 import { ServerMailbox, mailConfig } from "./mail.ts";
-import { loadHistory, loadPacks, loadSample } from "./seed.ts";
+import { loadHistory, loadPacks, loadSample, upgradeCatalog } from "./seed.ts";
 import { Watch } from "./watch.ts";
 import { Workflow } from "./workflow.ts";
 
@@ -21,6 +21,7 @@ if (isNew && process.env.SAMPLE !== "0") {
   loadSample(store);
   loadHistory(store);
 }
+upgradeCatalog(store);
 const engine = claudeIsConfigured() ? new ClaudeEngine(new Claude(store)) : new LocalEngine();
 
 const workflow = new Workflow(store, engine);

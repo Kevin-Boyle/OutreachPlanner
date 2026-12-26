@@ -1,6 +1,8 @@
 import type * as T from "../shared/types.ts";
 import { addDays, daysBetween, today } from "./dates.ts";
-import type { CompanyContext, DraftContext, Engine, MatchContext, NewMatch, NewSignal, NewStatement, NewStep, PostContext } from "./engine.ts";
+import { FIELDS } from "../shared/fields.ts";
+import { personaForTitle } from "./rank.ts";
+import type { CompanyContext, DevelopContext, DraftContext, Engine, MatchContext, NewMatch, NewSignal, NewStatement, NewStep, NewSuggestion, PostContext } from "./engine.ts";
 import { sentences } from "./evidence.ts";
 
 const MAX_STATEMENTS = 14;
@@ -131,7 +133,7 @@ export class LocalEngine implements Engine {
         channel: "linkedin",
         purpose: "Put a name to the email. No request.",
         subject: "",
-        body: `Hi ${first}, I work with healthcare providers on ${lower(offering.name)}, and I sent you a short note about ${company.name} this week. I would be glad to be connected.`,
+        body: `Hi ${first}, I work on ${lower(offering.name)}, and I sent you a short note about ${company.name} this week. I would be glad to be connected.`,
         claims: [],
       },
       {
@@ -165,6 +167,40 @@ export class LocalEngine implements Engine {
       claims: [],
     };
   }
+
+  /** Asks fixed questions, and puts each answer in its field. It has no knowledge of its own to add. */
+  async develop({ subject, record, talks, personas }: DevelopContext) {
+    const fields = FIELDS[subject];
+    const last = talks.at(-1);
+    const asked = talks.filter((t) => t.asks).map((t) => t.asks);
+    const field = last?.author === "you" ? fields.find((f) => f.key === asked.at(-1)) : undefined;
+    const suggestions = field && !/^(skip|next|no)\W*$/i.test(last!.text.trim()) ? fromAnswer(field.key, field.isList, last!.text, personas) : [];
+    const left = fields.filter((f) => !asked.includes(f.key));
+    // The emptiest field gives the most, so its question comes first.
+    const size = (key: string) => ((record as unknown as Record<string, string | string[]>)[key] ?? "").length;
+    const next = left.find((f) => size(f.key) === 0 && f.key !== "notes") ?? left[0];
+    const start = suggestions.length > 0 ? "Accept what you want to keep. " : "";
+    return next
+      ? { text: `${start}${next.ask}`, asks: next.key, suggestions }
+      : { text: `${start}That was the last question. Add a Claude key to discuss this in your own words.`, asks: null, suggestions };
+  }
+}
+
+function fromAnswer(key: string, isList: boolean, answer: string, personas: T.Persona[]): NewSuggestion[] {
+  const basis = "you" as const;
+  const why = "Your answer to the question above.";
+  const edit = (action: "add" | "replace", after: string): NewSuggestion => ({ basis, why, change: { kind: "edit", field: key, action, before: "", after } });
+  if (!isList) return [edit("replace", answer.trim())];
+  const lines = answer.split("\n").map((l) => l.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, "").trim()).filter(Boolean);
+  if (key !== "personas") return lines.map((l) => edit("add", l));
+  return lines.map((name): NewSuggestion => ({
+    basis, why,
+    change: {
+      kind: "persona",
+      // The same title in another industry tells which kind of role this is.
+      draft: { name, kind: personaForTitle(name, personas)?.kind ?? "", buyingRole: "influences", responsibilities: "", measures: [], problems: [], challenges: [], opportunities: [], titles: [name.toLowerCase()] },
+    },
+  }));
 }
 
 export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? "";

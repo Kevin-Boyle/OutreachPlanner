@@ -1,4 +1,5 @@
 id: banks
+parentId: financial-services
 name: Banks and credit unions
 summary: >-
   Community and regional banks and credit unions. Most income comes from the difference between what
@@ -55,6 +56,12 @@ personas:
     problems:
       - Work moves between departments on paper and in email
       - Projects compete for the same few people
+    challenges:
+      - The core system limits what can be automated
+      - Each department has its own way to record the same work
+    opportunities:
+      - Map one process from start to end and remove the steps that repeat
+      - Choose fewer projects and finish them
     titles: [chief operating officer, vice president operations, director operations]
   - id: bank-cfo
     name: Chief financial officer
@@ -65,6 +72,12 @@ personas:
     problems:
       - Technology contracts renew before anyone reviews them
       - Savings from a merger arrive later than the plan says
+    challenges:
+      - Costs are divided between departments, so nobody sees the total
+      - Rates move faster than the budget
+    opportunities:
+      - Review technology contracts a year before they renew
+      - Track merger savings by system and by date
     titles: [chief financial officer, vice president finance]
   - id: bank-cio
     name: Chief information officer
@@ -75,6 +88,12 @@ personas:
     problems:
       - The core vendor controls what can change and when
       - Business teams buy their own tools
+    challenges:
+      - A core contract can run for many years
+      - Few people still know how the older systems connect
+    opportunities:
+      - Decide what to change around the core system without waiting for it
+      - Make one list of vendors, contracts and owners
     titles: [chief information officer, chief technology officer, vice president information technology]
   - id: bank-retail
     name: Head of retail banking
@@ -85,6 +104,12 @@ personas:
     problems:
       - Branch staff do routine work and have little time for advice
       - Rates bring new customers, but many leave when the rate ends
+    challenges:
+      - Branch leaders are measured on sales, and service work is not visible
+      - Closing or changing a branch is a public subject
+    opportunities:
+      - Move routine work out of the branch
+      - Contact new customers before a promotional rate ends
     titles: [head retail banking, vice president retail banking, chief retail officer, chief banking officer]
   - id: bank-service
     name: Contact center leader
@@ -95,6 +120,12 @@ personas:
     problems:
       - Simple questions fill the lines, and difficult ones wait
       - Staff use several screens to answer one question
+    challenges:
+      - Service and digital teams have different owners
+      - Security checks make each call longer
+    opportunities:
+      - Find the questions that the website could answer
+      - Put the answer to common questions on one screen
     titles: [director contact center, vice president contact center, vice president customer experience, director member services]
   - id: bank-digital
     name: Digital banking leader
@@ -105,6 +136,12 @@ personas:
     problems:
       - Many people start an online application and stop at the identity check
       - Each new feature depends on a vendor's calendar
+    challenges:
+      - Fraud rules and easy opening work against each other
+      - Vendors decide when features arrive
+    opportunities:
+      - Remove questions that the bank does not use
+      - Move the identity check to the point where fewer people leave
     titles: [chief digital officer, vice president digital banking, director digital banking]
   - id: bank-risk
     name: Risk and compliance leader
@@ -115,4 +152,10 @@ personas:
     problems:
       - Vendors add AI features to products that were already approved
       - Reviews take months because the same questions are asked by three teams
+    challenges:
+      - Business teams bring reviews in late
+      - Examiner expectations for AI are still changing
+    opportunities:
+      - Use one set of questions for all three review teams
+      - Sort vendors and models by risk before the review
     titles: [chief risk officer, chief compliance officer, vice president compliance, vice president risk]

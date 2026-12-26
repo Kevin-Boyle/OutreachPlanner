@@ -26,6 +26,24 @@ A good path through the sample:
 5. Approve the messages, and find them in **Calendar**.
 6. Open **Report** to see what worked in a year of invented results. Then choose one industry in the menu.
 
+## Describe what you sell, and to whom
+
+**Offerings** are in practice areas. Each offering is for every industry, for a wider industry with everything in it, or for single industries. It is also for kinds of role, such as Finance, or for single personas. A kind of role covers new industries too, so you do not need to change the offering when you add one. The coverage table shows which industries and personas have nothing yet.
+
+If you sell products, change **What you sell** in Setup. Practice areas become product lines, and offerings become products. The records stay the same. With only one product line, the list of lines disappears.
+
+**Partners** are separate from practice areas, because a firm can have a team for a partner's software and also sell with that partner. Each joint offering says what you do, what the partner does, and if it is an idea, agreed or already sold. When a company's own documents name a partner, the match shows it with the sentence.
+
+**Industries** have levels. Healthcare and life sciences contains providers, payers and pharmacy benefit managers, and each of them has its own pressures and personas.
+
+**Personas** have pains, the challenges that make them hard to fix, and the places where you can help. One table shows each kind of role across all industries. The comparison puts the same role side by side.
+
+![Four personas of one kind, compared across industries](docs/compare-personas.png)
+
+You can develop a persona, an offering or an industry in a conversation with Claude. It suggests changes, and you accept, edit or leave out each one. Each suggestion says if it comes from you, from your saved research, or from general knowledge that you must check. The code compares the words with what you said or saved, so Claude cannot present a guess as your own statement. It never suggests proof, because only you know which results are true. Without a key, the app asks fixed questions and puts your answers in the right fields.
+
+The personas in `packs/` were written from general knowledge, and no expert in each industry has checked them. Treat them as a first draft.
+
 ## Use Claude
 
 Without a key, research uses keywords and drafts use templates. With Claude, the app reads the text and writes the drafts.
@@ -37,7 +55,7 @@ cp .env.example .env
 
 If you sign in with `ant`, set `USE_CLAUDE=1` in `.env`. The default model is Claude Opus 5.6, which requires 30-day data retention. If a safety filter stops a request, the API can answer with another Claude model. The app records the cost of each request and stops at a monthly limit that you set.
 
-The company text, your offerings and the name and title of each person go to the Claude API. Email addresses do not.
+The company text, your offerings, your personas with your notes, and the name and title of each person go to the Claude API. Email addresses do not.
 
 ## Connect your email
 
@@ -73,7 +91,7 @@ For another provider, also set the SMTP and IMAP hosts. Some companies turn off 
 
 **Learning.** New drafts use your last four edits and the last four messages that got a positive reply, as examples of style. They also get the lessons from the report.
 
-**Industries.** The industry in the menu limits every list to that industry. Companies and people have a location, and the map shows how many are in each state. If a person's own location is not known, the app uses the company's location and says so.
+**Industries.** The industry in the menu limits every list to that industry and the ones inside it. Companies and people have a location, and the map shows how many are in each state. If a person's own location is not known, the app uses the company's location and says so.
 
 **What works.** The report compares four things inside each industry: the reason to write, the length of the first email, the offering, and the kind of role. It then compares the results between industries, and separates three kinds of lesson: what works in more than one industry, what works in only one, and what worked in one but has too few people in another to know. A mix of industries is never compared as one group, because that can hide a pattern or make a false one.
 
@@ -115,14 +133,16 @@ The keyword version fails in two ways. It misses needs that are described in oth
 
 ## Change it for your firm
 
-- **Offerings, your name, limits and weights:** the Setup page.
-- **Another industry:** copy a file in `packs/`, change it, and start the app again. A pack has the pressures, roles, titles and events of one industry. Healthcare providers and banks are included.
+- **Offerings, partners, industries and personas:** their pages in the app. A record that you change there is yours, and an update does not replace it.
+- **Your name, limits and weights:** the Setup page.
+- **Another industry with events and topics:** copy a file in `packs/`, change it, and start the app again. Events and topics tell the research step what to look for.
+- **An update:** stop the app, run `git pull`, `npm install` and `npm start`. Your data stays.
 - **An empty start:** run `npm run reset -- --yes`, then start with `SAMPLE=0 npm start`.
 
 ## Code
 
 ```
-packs/          one file for each industry
+packs/          one file for each industry, and the wider industries in sectors.yaml
 sample/         the invented firm, companies, campaigns and past results
 evals/          matching cases and the script that scores them
 src/shared/     types that the server and the web app share
@@ -131,7 +151,7 @@ src/web/        React screens
 tests/
 ```
 
-`src/server/workflow.ts` has the steps and the rules. `engine-claude.ts` and `engine-local.ts` do the same three jobs, research, matching and drafting, and the workflow checks the output of both in the same way.
+`src/server/workflow.ts` has the steps and the rules. `engine-claude.ts` and `engine-local.ts` do the same jobs, research, matching, drafting and developing personas, and the workflow checks the output of both in the same way.
 
 ```sh
 npm test

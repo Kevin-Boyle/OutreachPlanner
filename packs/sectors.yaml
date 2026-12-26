@@ -1,0 +1,16 @@
+# Wider industries. A pack joins one of these with its parentId.
+sectors:
+  - id: healthcare-life-sciences
+    name: Healthcare and life sciences
+    summary: >-
+      Organizations that give care, pay for it, or supply it. They depend on each other: a rule about
+      payment that one of them makes becomes work for another.
+    pressures:
+      - Public programs pay for a large share of care, and their rules change each year
+      - The same patient has records in many organizations
+  - id: financial-services
+    name: Financial services
+    summary: Organizations that hold, lend or insure money. All of them answer to an examiner or a regulator.
+    pressures:
+      - Regulators expect written evidence of control
+      - Customers compare each service with the best app on their phone

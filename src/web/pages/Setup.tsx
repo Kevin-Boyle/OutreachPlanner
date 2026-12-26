@@ -1,33 +1,18 @@
 import { useState } from "react";
 import type * as T from "../../shared/types.ts";
 import { call } from "../api.ts";
-import { Field, Page, RolePicker, useAction, useReference } from "../ui.tsx";
+import { Field, Page, useAction, useReference } from "../ui.tsx";
 
 const WEIGHTS: [keyof T.Weights, string][] = [["fit", "Offering fit"], ["reason", "Reason to write now"], ["influence", "Influence"], ["relationship", "Relationship"], ["reachability", "Reachability"]];
 
 export function Setup() {
-  const { reference, industryId } = useReference();
+  const { reference } = useReference();
   return (
-    <Page title="Setup" lead="What your firm sells, how you write, and the limits the planner must respect.">
+    <Page title="Setup" lead="Who you are, how you write, and the limits the planner must respect.">
       <p className="connection">
         {reference.mailAddress ? <><b>Mail is connected</b> as {reference.mailAddress}. An email leaves only when you select "Send now".</> : <><b>Mail is not connected.</b> Add MAIL_USER and MAIL_PASSWORD to the .env file, then start the planner again.</>}
       </p>
       <SettingsForm initial={reference.settings} />
-      <Offerings />
-      <section>
-        <h2>Roles in {reference.industries.map((i) => i.name.toLowerCase()).join(" and ")}</h2>
-        <p className="muted">These come from the files in the packs folder.</p>
-        <div className="cards">
-          {reference.personas.filter((p) => !industryId || p.industryId === industryId).map((p) => (
-            <article key={p.id} className="panel">
-              <h3>{p.name} <small>{p.buyingRole}</small></h3>
-              <small>{reference.industries.find((i) => i.id === p.industryId)?.name}</small>
-              <p>{p.responsibilities}</p>
-              <small>Measured on {p.measures.join(", ").toLowerCase()}</small>
-            </article>
-          ))}
-        </div>
-      </section>
     </Page>
   );
 }
@@ -43,6 +28,12 @@ function SettingsForm({ initial }: { initial: T.Settings }) {
     <form className="setup" onSubmit={(e) => { e.preventDefault(); run("save", async () => { await call("PATCH", "/settings", form); await reloadReference(); return "Settings saved."; }); }}>
       <fieldset>
         <legend>You</legend>
+        <Field label="What you sell" hint="Changes the words in the app. Your records stay the same.">
+          <select value={form.sells} onChange={(e) => setForm({ ...form, sells: e.target.value as T.Settings["sells"] })}>
+            <option value="services">Services: practice areas and offerings</option>
+            <option value="products">Products: product lines and products</option>
+          </select>
+        </Field>
         <div className="pair"><Field label="Name"><input {...text("senderName")} /></Field><Field label="Firm"><input {...text("senderFirm")} /></Field></div>
         <Field label="Postal address" hint="US law requires it in commercial email. It appears at the end of each email."><input {...text("postalAddress")} /></Field>
         <Field label="How you write"><textarea rows={3} {...text("writingNotes")} /></Field>
@@ -67,65 +58,6 @@ function SettingsForm({ initial }: { initial: T.Settings }) {
         <small>This sends the names of your companies to GDELT, a public news index.</small>
       </fieldset>
       <button className="primary" disabled={busy !== null || total !== 100}>Save settings</button>
-    </form>
-  );
-}
-
-const BLANK: Omit<T.Offering, "id"> = { name: "", problem: "", personaIds: [], signs: [], keywords: [], proof: [], useful: "", question: "", size: "", poorFit: [] };
-
-function Offerings() {
-  const { reference } = useReference();
-  const [openId, setOpenId] = useState<string | null>(null);
-  return (
-    <section>
-      <div className="row between"><h2>Offerings</h2><button type="button" onClick={() => setOpenId("new")}>Add offering</button></div>
-      {openId === "new" && <OfferingForm initial={BLANK} onDone={() => setOpenId(null)} />}
-      {reference.offerings.map((o) =>
-        openId === o.id ? <OfferingForm key={o.id} id={o.id} initial={o} onDone={() => setOpenId(null)} /> : (
-          <article key={o.id} className="offering">
-            <div><h3>{o.name}</h3><p>{o.problem}</p></div>
-            <button type="button" className="quiet" onClick={() => setOpenId(o.id)}>Edit</button>
-          </article>
-        ),
-      )}
-    </section>
-  );
-}
-
-type ListKey = "signs" | "keywords" | "proof" | "poorFit";
-
-function OfferingForm({ id, initial, onDone }: { id?: string; initial: Omit<T.Offering, "id">; onDone: () => void }) {
-  const { reference, reloadReference } = useReference();
-  const { busy, run } = useAction();
-  const [form, setForm] = useState(initial);
-  const [lists, setLists] = useState<Record<ListKey, string>>({ signs: initial.signs.join("\n"), keywords: initial.keywords.join("\n"), proof: initial.proof.join("\n"), poorFit: initial.poorFit.join("\n") });
-  const text = (key: "name" | "problem" | "useful" | "question" | "size") => ({ value: form[key], onChange: (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value }) });
-  const lines = (key: ListKey) => ({ rows: 3, value: lists[key], onChange: (e: { target: { value: string } }) => setLists({ ...lists, [key]: e.target.value }) });
-  const save = () =>
-    run("save", async () => {
-      const split = (value: string) => value.split("\n").map((v) => v.trim()).filter(Boolean);
-      const { name, problem, personaIds, useful, question, size } = form;
-      const body = { name, problem, personaIds, useful, question, size, signs: split(lists.signs), keywords: split(lists.keywords), proof: split(lists.proof), poorFit: split(lists.poorFit) };
-      await (id ? call("PATCH", `/offerings/${id}`, body) : call("POST", "/offerings", body));
-      await reloadReference();
-      onDone();
-      return "Offering saved.";
-    });
-  return (
-    <form className="panel form" onSubmit={(e) => { e.preventDefault(); save(); }}>
-      <Field label="Name"><input required {...text("name")} /></Field>
-      <Field label="Problem it solves"><textarea required rows={2} {...text("problem")} /></Field>
-      <RolePicker label="Roles that have this problem" value={form.personaIds} onChange={(personaIds) => setForm({ ...form, personaIds })} />
-      <Field label="Proof" hint="One on each line. A draft can use only these results."><textarea {...lines("proof")} /></Field>
-      <div className="pair">
-        <Field label="Signs of need" hint="One on each line"><textarea {...lines("signs")} /></Field>
-        <Field label="When it is a poor fit" hint="One on each line"><textarea {...lines("poorFit")} /></Field>
-      </div>
-      <Field label="Keywords" hint="One on each line. Used only when Claude is off."><textarea {...lines("keywords")} /></Field>
-      <Field label="Something useful you can send" hint='Completes the sentence "I can send you ..."'><input {...text("useful")} /></Field>
-      <Field label="Opening question"><input {...text("question")} /></Field>
-      <Field label="Typical size"><input {...text("size")} /></Field>
-      <div className="row"><button className="primary" disabled={busy !== null}>Save offering</button><button type="button" onClick={onDone}>Cancel</button></div>
     </form>
   );
 }

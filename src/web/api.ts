@@ -5,7 +5,10 @@ import type * as T from "../shared/types.ts";
 export interface Reference {
   industries: T.Industry[];
   personas: T.Persona[];
+  practices: T.Practice[];
   offerings: T.Offering[];
+  partners: T.Partner[];
+  joints: T.Joint[];
   settings: T.Settings;
   engine: "claude" | "local";
   model: string | null;
@@ -44,8 +47,19 @@ export interface CompanyView {
   findings: T.Finding[];
   unmet: string[];
   matches: T.Match[];
+  /** Partners that the saved sources name. */
+  partners: { partnerId: string; evidence: T.Evidence }[];
   people: T.Ranked[];
   estimateUsd: number | null;
+}
+/** Counts by the id of an industry, a persona or an offering. A missing id means zero. */
+export interface Library {
+  companies: Record<string, number>;
+  people: Record<string, number>;
+  matches: Record<string, number>;
+  byPersona: Record<string, Tally>;
+  byOffering: Record<string, Tally>;
+  byIndustry: Record<string, Tally>;
 }
 export interface CampaignRow extends T.Campaign {
   offering: string;

@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { useParams, useSearchParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
+import { leaves } from "../../shared/catalog.ts";
 import type * as T from "../../shared/types.ts";
-import { type CompanyView, type PassageView, call, useData } from "../api.ts";
-import { Dialog, Empty, Field, Fit, Loading, Page, Quote, dollars, fullDay, plural, shortDay, useAction, useReference } from "../ui.tsx";
+import { type CompanyView, type PassageView, type Reference, call, useData } from "../api.ts";
+import { Dialog, Empty, Field, Fit, IndustryOptions, Loading, Page, Quote, dollars, fullDay, plural, shortDay, useAction, useReference } from "../ui.tsx";
 import { AddPerson, ImportPeople, PeopleTable } from "./People.tsx";
 
 const TABS = ["research", "matches", "news", "people", "sources"] as const;
+const STAGE: Record<T.JointStage, string> = { idea: "Joint idea", agreed: "Joint offer agreed", selling: "Selling together" };
 type Tab = (typeof TABS)[number];
 const STATUS: Record<T.StatementStatus, string> = { stated: "Company says", reported: "Others report", inferred: "Our reading" };
 
@@ -134,7 +136,7 @@ function Research({ data, onShow }: { data: CompanyView; onShow: (e: T.Evidence)
   );
 }
 
-function Matches({ data, reference, onShow, reload }: { data: CompanyView; reference: { personas: T.Persona[]; offerings: T.Offering[] }; onShow: (e: T.Evidence) => void; reload: () => Promise<void> }) {
+function Matches({ data, reference, onShow, reload }: { data: CompanyView; reference: Reference; onShow: (e: T.Evidence) => void; reload: () => Promise<void> }) {
   const { busy, run } = useAction();
   if (data.matches.length === 0) return <Empty>No matches yet. Research this company first.</Empty>;
   const decide = (match: T.Match, status: T.MatchStatus) =>
@@ -152,6 +154,9 @@ function Matches({ data, reference, onShow, reload }: { data: CompanyView; refer
           {data.matches.filter((m) => m.personaId === persona.id && m.offeringId).map((match) => {
             const offering = reference.offerings.find((o) => o.id === match.offeringId);
             const signal = data.signals.find((s) => s.id === match.signalId);
+            const joints = reference.joints.filter((j) => j.offeringId === match.offeringId).map((joint) => ({
+              joint, partner: reference.partners.find((p) => p.id === joint.partnerId)!, named: data.partners.find((p) => p.partnerId === joint.partnerId),
+            }));
             return (
               <article key={match.id} className={`match ${match.status}`}>
                 <header>
@@ -163,6 +168,13 @@ function Matches({ data, reference, onShow, reload }: { data: CompanyView; refer
                   <dt>Why this role</dt><dd>{match.reason}</dd>
                   {signal && <><dt>Why now</dt><dd>{signal.title}, {shortDay(signal.happenedOn)}</dd></>}
                   <dt>Case against</dt><dd>{match.counter}</dd>
+                  {joints.length > 0 && (
+                    <><dt>Partners</dt><dd>{joints.map(({ joint, partner, named }) => (
+                      <span key={joint.id} className="partner">
+                        <Link to="/offerings?view=partners">{partner.name}</Link>, {STAGE[joint.stage].toLowerCase()}. {named && <button type="button" className="link" onClick={() => onShow(named.evidence)}>This company's sources name them</button>}
+                      </span>
+                    ))}</dd></>
+                  )}
                 </dl>
                 {match.evidence.map((e) => <Quote key={e.quote} onClick={() => onShow(e)}>{e.quote}</Quote>)}
                 <footer>
@@ -244,7 +256,9 @@ function splitAt(text: string, quote: string): [string, string, string] | null {
 
 function EditCompany({ company, onClose, onSaved }: { company: T.Company; onClose: () => void; onSaved: () => Promise<void> }) {
   const { busy, run } = useAction();
-  const [form, setForm] = useState({ name: company.name, about: company.about, location: company.location });
+  const { reference } = useReference();
+  const [form, setForm] = useState({ name: company.name, about: company.about, location: company.location, industryId: company.industryId });
+  const choices = leaves(reference.industries);
   const input = (key: keyof typeof form) => ({ value: form[key], onChange: (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value }) });
   return (
     <Dialog title="Edit company" onClose={onClose}>
@@ -252,6 +266,11 @@ function EditCompany({ company, onClose, onSaved }: { company: T.Company; onClos
         <Field label="Name"><input required {...input("name")} /></Field>
         <Field label="Short description"><input {...input("about")} /></Field>
         <Field label="Location" hint="City and state of the head office"><input {...input("location")} /></Field>
+        <Field label="Industry" hint="If you change it, the matches are removed and each person gets a persona from the new industry.">
+          <select value={form.industryId} onChange={(e) => setForm({ ...form, industryId: e.target.value })}>
+            <IndustryOptions only={(i) => choices.includes(i) || i.id === company.industryId} />
+          </select>
+        </Field>
         <button className="primary" disabled={busy !== null}>Save</button>
       </form>
     </Dialog>

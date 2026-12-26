@@ -78,10 +78,10 @@ function Details({ ranked: r, reload }: { ranked: T.Ranked; reload: () => Promis
         <Conferences personaId={contact.personaId} />
       </div>
       <div className="form">
-        <Field label="Role">
+        <Field label="Persona">
           <select value={contact.personaId ?? ""} disabled={busy !== null} onChange={(e) => save({ personaId: e.target.value || null })}>
             <option value="">Not linked</option>
-            {reference.personas.filter((p) => p.industryId === r.company.industryId).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            {reference.personas.filter((p) => p.industryId === r.company.industryId && (!p.archived || p.id === contact.personaId)).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
         </Field>
         <Field label="Relationship">
