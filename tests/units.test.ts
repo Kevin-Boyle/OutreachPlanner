@@ -3,7 +3,7 @@ import { checkMessage, numbersIn, similarity } from "../src/server/checks.ts";
 import { addWeekdays, onWeekday } from "../src/server/dates.ts";
 import { mentions } from "../src/server/engine-local.ts";
 import { quoteIsIn, toPassages } from "../src/server/evidence.ts";
-import { holdReason, personaForTitle, score } from "../src/server/rank.ts";
+import { historyHold, holdReason, personaForTitle, score } from "../src/server/rank.ts";
 import { nonprofitSource } from "../src/server/sources/propublica.ts";
 import { annualReportSections, htmlToText, newestAnnualReport } from "../src/server/sources/sec.ts";
 import type * as T from "../src/shared/types.ts";
@@ -66,7 +66,7 @@ describe("score", () => {
     expect(reason("2026-04-01")).toBe(0);
   });
   it("holds people back for each rule", () => {
-    const base = { contact, match, hasOpenSequence: false, openAtCompany: 0, settings: { quietDays: 30, peoplePerCompany: 3 }, today: "2026-02-01" };
+    const base = { contact, match, hasOpenSequence: false, openAtCompany: 0, history: null, settings: { quietDays: 30, peoplePerCompany: 3 }, today: "2026-02-01" };
     expect(holdReason(base)).toBeNull();
     expect(holdReason({ ...base, contact: { ...contact, optedOut: true } })).toBe("Opted out");
     expect(holdReason({ ...base, contact: { ...contact, lastContactedOn: "2026-01-20" } })).toMatch(/last 30 days/);
@@ -75,6 +75,20 @@ describe("score", () => {
     expect(holdReason({ ...base, match: { ...match, offeringId: null } })).toMatch(/No good match/);
     expect(holdReason({ ...base, openAtCompany: 3 })).toMatch(/3 people/);
   });
+});
+
+describe("earlier contact", () => {
+  const contact = { emailVerified: false } as T.Contact;
+  const hold = (kind: T.OutcomeKind | null, today = "2026-02-01", verified = false) =>
+    historyHold({ contact: { ...contact, emailVerified: verified }, outcomes: kind ? [{ kind, happenedOn: "2026-01-01" } as T.Outcome] : [], matchWasUsed: true, today });
+  it("holds a person for the reason they gave", () => {
+    expect(hold("not interested")).toMatch(/not interested/);
+    expect(hold("meeting")).toMatch(/conversation/);
+    expect(hold("later")).toMatch(/wait/);
+    expect(hold("later", "2026-04-01")).toBeNull();
+    expect(hold("bounce")).toMatch(/did not work/);
+  });
+  it("needs a new match after a sequence with no answer", () => expect(hold(null)).toMatch(/No new reason/));
 });
 
 describe("message checks", () => {

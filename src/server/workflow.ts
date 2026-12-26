@@ -4,7 +4,7 @@ import { type Day, addWeekdays, isDay, isWeekday, onWeekday, today } from "./dat
 import { Refused, type Store, newId } from "./db.ts";
 import { type CompanyContext, type Engine, MAX_OFFERINGS_PER_PERSONA, type NewStep, STEP_DAYS } from "./engine.ts";
 import { evidenceIsValid, toPassages } from "./evidence.ts";
-import { holdReason, personaForTitle, score } from "./rank.ts";
+import { historyHold, holdReason, personaForTitle, score } from "./rank.ts";
 
 const MAX_PASSAGES = 400;
 
@@ -80,7 +80,7 @@ export class Workflow {
     };
   }
 
-  /** Proposes new matches. It keeps matches that a person accepted or that a sequence uses. */
+  /** Proposes new matches, and counts the ones that need a decision. It keeps matches that a person accepted or that a sequence uses. */
   async match(companyId: string): Promise<{ matches: number; discarded: number }> {
     const context = this.companyContext(companyId);
     if (context.passages.length === 0) throw new Refused("Add a source first.");
@@ -120,7 +120,7 @@ export class Workflow {
         const sameRole = kept.filter((m) => m.personaId === match.personaId);
         if (sameRole.some((m) => m.offeringId === match.offeringId) || sameRole.length >= MAX_OFFERINGS_PER_PERSONA) continue;
         kept.push(this.store.insert("matches", { ...match, companyId, status: "proposed" }));
-        added++;
+        if (match.offeringId) added++;
       }
       return { matches: added, discarded };
     });
@@ -174,6 +174,8 @@ export class Workflow {
     const matches = store.all("matches");
     const companyOf = new Map(contacts.map((c) => [c.id, c.companyId]));
     const open = store.all("sequences").filter((s) => s.status === "active" || s.status === "paused");
+    const sequences = store.all("sequences");
+    const outcomes = store.all("outcomes");
     const openContacts = new Set(open.map((s) => s.contactId));
 
     return contacts
@@ -193,6 +195,12 @@ export class Workflow {
             contact,
             match,
             hasOpenSequence: openContacts.has(contact.id),
+            history: historyHold({
+              contact,
+              outcomes: outcomes.filter((o) => o.contactId === contact.id),
+              matchWasUsed: sequences.some((s) => s.contactId === contact.id && s.matchId === match?.id),
+              today: today(),
+            }),
             openAtCompany: open.filter((s) => companyOf.get(s.contactId) === contact.companyId).length,
             settings,
             today: today(),

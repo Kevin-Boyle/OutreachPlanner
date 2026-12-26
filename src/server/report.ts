@@ -1,5 +1,6 @@
 import type * as T from "../shared/types.ts";
 import { addDays, today } from "./dates.ts";
+import { LATER_DAYS } from "./rank.ts";
 import type { Workflow } from "./workflow.ts";
 
 const REPLIES: T.OutcomeKind[] = ["interested", "later", "wrong person", "not interested", "meeting", "opportunity"];
@@ -116,8 +117,6 @@ export interface NextAction {
   why: string;
   dueOn: string;
 }
-
-const LATER_DAYS = 90;
 
 /** Fixed rules, so the person can see why each suggestion is in the list. */
 export function nextActions({ store }: Workflow): NextAction[] {

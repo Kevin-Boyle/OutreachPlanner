@@ -86,7 +86,7 @@ export function createApi(workflow: Workflow): Hono {
     statements: store.all("statements", { companyId: company.id }).length,
     signals: store.all("signals", { companyId: company.id }).filter((s) => s.expiresOn > today()).length,
     accepted: store.all("matches", { companyId: company.id, status: "accepted" }).filter((m) => m.offeringId).length,
-    toReview: store.all("matches", { companyId: company.id, status: "proposed" }).length,
+    toReview: store.all("matches", { companyId: company.id, status: "proposed" }).filter((m) => m.offeringId).length,
     people: store.all("contacts", { companyId: company.id }).length,
   });
 

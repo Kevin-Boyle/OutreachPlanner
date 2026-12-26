@@ -57,7 +57,7 @@ export class Claude {
       throw new Refused(`The monthly limit of $${limit} for Claude is used. Change it in Setup to continue.`);
     }
     try {
-      const response = await this.client.beta.messages.parse({
+      const response = await this.client.beta.messages.create({
         model: MODEL,
         max_tokens: 16_000,
         system,
@@ -76,10 +76,16 @@ export class Claude {
         costUsd: costUsd(response.model, input_tokens, output_tokens),
         createdAt: new Date().toISOString(),
       });
-      if (response.stop_reason !== "end_turn" || response.parsed_output === null) {
+      // `messages.parse` throws before the cost is recorded, so this code reads the answer itself.
+      if (response.stop_reason !== "end_turn") {
         throw new Refused(STOPPED[response.stop_reason ?? ""] ?? "Claude did not finish its answer. Try again.");
       }
-      return response.parsed_output as z.infer<S>;
+      // If a second model took over, only the text after the change is its answer.
+      const start = response.content.findLastIndex((block) => block.type === "fallback") + 1;
+      const answer = response.content.slice(start).map((block) => (block.type === "text" ? block.text : "")).join("");
+      const parsed = schema.safeParse(JSON.parse(answer));
+      if (!parsed.success) throw new Refused(STOPPED.schema_enforcement_failed!);
+      return parsed.data;
     } catch (error) {
       throw explain(error);
     }
@@ -98,7 +104,7 @@ function explain(error: unknown): unknown {
   if (error instanceof Anthropic.RateLimitError) return new Refused("Claude is limiting requests. Wait a minute, then try again.");
   if (error instanceof Anthropic.APIConnectionError) return new Refused("The Claude API did not answer. Check the network connection.");
   if (error instanceof Anthropic.APIError) return new Refused(`The Claude API returned an error: ${error.message}`);
-  if (error instanceof SyntaxError) return new Refused("Claude's answer was cut off. Try again.");
+  if (error instanceof SyntaxError) return new Refused(STOPPED.schema_enforcement_failed!);
   if (error instanceof Anthropic.AnthropicError) return new Refused(`The Claude API could not be used: ${error.message}`);
   return error;
 }

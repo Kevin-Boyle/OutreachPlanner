@@ -6,11 +6,11 @@ open:
   post:
     purpose: Give people who own scheduling something useful, with no request.
     body: |
-      A contact center can only book what the clinics let it book.
+      A contact center can book only the visits that each clinic allows.
 
       When scheduling moves to one team, the software is often ready before the rules are. One clinic wants 40 minutes for a new patient. Another holds two visits a day for its own nurses. A third takes no new patients on Fridays, and nobody remembers why.
 
-      It helps to write every rule down first, and then ask each clinic which ones protect a patient and which ones protect a habit.
+      It helps to write every rule down before the move, and to ask each clinic which ones it needs for patient safety. The rest can usually be the same everywhere.
 
       What rule surprised you when you did this?
     claims: []
@@ -32,11 +32,11 @@ open:
 
             Harbor Valley plans to move the first 20 clinics to the new contact center in the spring. Your strategic plan also says that each clinic sets its own scheduling rules today.
 
-            Those two facts usually meet in the same week. The new team opens, and it cannot book a visit without calling the clinic to ask.
+            If the rules stay as they are, the new team will still have to call a clinic before it can book some visits.
 
-            We worked on this with a regional group and reduced 140 scheduling rules to 22 before its center opened. The hard part was agreeing who could say no to a clinic.
+            We worked on this with a regional group and reduced 140 scheduling rules to 22.
 
-            Who makes that decision at Harbor Valley?
+            Who decides which rules a clinic can keep at Harbor Valley?
 
             Rowan
           claims:

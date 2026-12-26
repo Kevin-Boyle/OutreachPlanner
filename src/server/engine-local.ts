@@ -122,7 +122,7 @@ export class LocalEngine implements Engine {
         channel: "email",
         purpose: "Explain why I am writing now, and ask one question.",
         subject: `${offering.name} at ${company.name}`,
-        body: paragraphs(`Hi ${first},`, opening, plan.problem, proof ?? "", offering.question, sign),
+        body: paragraphs(`Hi ${first},`, opening, `We work on a problem that often goes with this. ${plan.problem}`, proof ?? "", offering.question, sign),
         claims,
       },
       {

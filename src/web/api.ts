@@ -1,0 +1,111 @@
+import { useCallback, useEffect, useState } from "react";
+import type * as T from "../shared/types.ts";
+
+export interface Reference {
+  industries: T.Industry[];
+  personas: T.Persona[];
+  offerings: T.Offering[];
+  settings: T.Settings;
+  engine: "claude" | "local";
+  model: string | null;
+  spentThisMonth: number;
+  today: string;
+}
+export interface Account extends T.Company {
+  sources: number;
+  statements: number;
+  signals: number;
+  accepted: number;
+  toReview: number;
+  people: number;
+}
+export interface MessageView extends T.Message {
+  finalText: string;
+  campaign: string;
+  contact: T.Contact | null;
+  company: string | null;
+  sequenceStatus: T.Sequence["status"] | null;
+  outcomes: T.Outcome[];
+}
+export type PassageView = T.Passage & { sourceTitle: string };
+export interface CompanyView {
+  company: T.Company;
+  sources: T.Source[];
+  passages: PassageView[];
+  statements: T.Statement[];
+  signals: T.Signal[];
+  unmet: string[];
+  matches: T.Match[];
+  people: T.Ranked[];
+  estimateUsd: number | null;
+}
+export interface CampaignRow extends T.Campaign {
+  offering: string;
+  people: number;
+  drafts: number;
+  approved: number;
+  sent: number;
+}
+export interface SequenceView extends T.Sequence {
+  contact: T.Contact;
+  company: string;
+  match: T.Match;
+  messages: MessageView[];
+}
+export interface CampaignView {
+  campaign: T.Campaign;
+  offering: T.Offering;
+  sequences: SequenceView[];
+  posts: MessageView[];
+  candidates: T.Ranked[];
+}
+export interface TodayView {
+  due: MessageView[];
+  upcoming: number;
+  drafts: MessageView[];
+  actions: { contactId: string; person: string; company: string; action: string; why: string; dueOn: string }[];
+  paused: (T.Sequence & { contact: T.Contact })[];
+  best: T.Ranked[];
+  toReview: Account[];
+  unmet: (T.Signal & { company: string })[];
+}
+
+export async function call<R = unknown>(method: "GET" | "POST" | "PATCH" | "DELETE", path: string, body?: unknown): Promise<R> {
+  let response: Response;
+  try {
+    response = await fetch(`/api${path}`, {
+      method,
+      ...(method === "GET" ? {} : { headers: { "content-type": "application/json" }, body: JSON.stringify(body ?? {}) }),
+    });
+  } catch {
+    throw new Error("The planner's server is not running. Start it again with `npm start`.");
+  }
+  const result = (await response.json().catch(() => ({ error: "The server did not answer correctly." }))) as R & { error?: string };
+  if (!response.ok) throw new Error(result.error ?? "Something went wrong.");
+  return result;
+}
+
+/** Loads data for a screen. `reload` gets it again and keeps the old data visible until the new data arrives. */
+export function useData<R>(path: string) {
+  const [state, setState] = useState<{ path: string; data?: R; error?: string }>({ path });
+  const reload = useCallback(async () => {
+    try {
+      const data = await call<R>("GET", path);
+      setState({ path, data });
+    } catch (error) {
+      setState((old) => ({ ...old, path, error: (error as Error).message }));
+    }
+  }, [path]);
+  useEffect(() => {
+    let current = true;
+    call<R>("GET", path).then(
+      (data) => current && setState({ path, data }),
+      (error: Error) => current && setState({ path, error: error.message }),
+    );
+    return () => {
+      current = false;
+    };
+  }, [path]);
+  const fresh = state.path === path;
+  return { data: fresh ? state.data : undefined, error: fresh ? state.error : undefined, reload };
+}

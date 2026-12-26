@@ -73,6 +73,8 @@ export interface HoldInput {
   match: T.Match | null;
   hasOpenSequence: boolean;
   openAtCompany: number;
+  /** Why an earlier contact with this person makes a new sequence wrong now. */
+  history: string | null;
   settings: Pick<T.Settings, "quietDays" | "peoplePerCompany">;
   today: Day;
 }
@@ -82,6 +84,7 @@ export function holdReason(input: HoldInput): string | null {
   const { contact, match, settings, today } = input;
   if (contact.optedOut) return "Opted out";
   if (input.hasOpenSequence) return "Already in a sequence";
+  if (input.history) return input.history;
   if (contact.lastContactedOn && daysBetween(contact.lastContactedOn, today) < settings.quietDays) {
     return `Contacted in the last ${settings.quietDays} days`;
   }
@@ -92,6 +95,29 @@ export function holdReason(input: HoldInput): string | null {
     return `${count(input.openAtCompany, "person", "people")} at this company already in a sequence`;
   }
   return null;
+}
+
+export const LATER_DAYS = 90;
+
+/** Reads the latest answer. If there was no answer, the same match is not a new reason to write. */
+export function historyHold(input: { contact: T.Contact; outcomes: T.Outcome[]; matchWasUsed: boolean; today: Day }): string | null {
+  const last = input.outcomes.at(-1);
+  switch (last?.kind) {
+    case "not interested":
+      return "Said they are not interested";
+    case "wrong person":
+      return "Said that someone else owns this";
+    case "interested":
+    case "meeting":
+    case "opportunity":
+      return "Already in a conversation with you";
+    case "later":
+      if (daysBetween(last.happenedOn, input.today) < LATER_DAYS) return "Asked you to wait";
+      return null;
+    case "bounce":
+      if (!input.contact.emailVerified) return "Email address did not work";
+  }
+  return input.matchWasUsed ? "No new reason since the last sequence" : null;
 }
 
 /** Finds the persona whose listed title agrees best with a contact's title. */
