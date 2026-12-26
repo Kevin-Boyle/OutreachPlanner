@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import type * as T from "../../shared/types.ts";
 import { type MessageView, call, useData } from "../api.ts";
-import { CHANNEL, Dialog, Field, Loading, Page, addDays, shortDay, useAction, useReference, weekday } from "../ui.tsx";
+import { CHANNEL, Dialog, Field, Loading, Page, RolePicker, addDays, shortDay, useAction, useIndustryPath, useReference, weekday } from "../ui.tsx";
 
 const WEEKS = 5;
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
@@ -13,7 +13,7 @@ export function Calendar() {
   const [start, setStart] = useState(thisWeek);
   const [filter, setFilter] = useState("");
   const [open, setOpen] = useState<"add" | T.Conference | null>(null);
-  const { data, error, reload } = useData<{ messages: MessageView[]; conferences: T.Conference[] }>(`/calendar?from=${start}&to=${addDays(start, WEEKS * 7 - 1)}`);
+  const { data, error, reload } = useData<{ messages: MessageView[]; conferences: T.Conference[] }>(useIndustryPath(`/calendar?from=${start}&to=${addDays(start, WEEKS * 7 - 1)}`));
   if (!data) return <Loading error={error} />;
   const options = [...new Set(data.messages.flatMap((m) => [m.campaign, m.company ?? ""]))].filter(Boolean).sort();
   const shown = data.messages.filter((m) => !filter || m.campaign === filter || m.company === filter);
@@ -77,11 +77,7 @@ function AddConference({ onClose, onDone }: ConferenceProps) {
         </div>
         <Field label="Place" hint="Optional"><input {...input("place")} /></Field>
         <Field label="Link" hint="Optional"><input type="url" {...input("url")} /></Field>
-        <fieldset className="roles"><legend>Roles that attend</legend>
-          {reference.personas.map((p) => (
-            <label key={p.id} className="check"><input type="checkbox" checked={form.personaIds.includes(p.id)} onChange={(e) => setForm({ ...form, personaIds: e.target.checked ? [...form.personaIds, p.id] : form.personaIds.filter((x) => x !== p.id) })} />{p.name}</label>
-          ))}
-        </fieldset>
+        <RolePicker label="Roles that attend" value={form.personaIds} onChange={(personaIds) => setForm({ ...form, personaIds })} />
         <button className="primary" disabled={busy !== null}>Add conference</button>
       </form>
     </Dialog>

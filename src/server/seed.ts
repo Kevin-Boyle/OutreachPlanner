@@ -12,14 +12,21 @@ import { Workflow } from "./workflow.ts";
 const ROOT = join(import.meta.dirname, "../..");
 // The files belong to this repository, and the tests load all of them.
 const load = (path: string) => parse(readFileSync(join(ROOT, path), "utf8"));
+const HEALTHCARE = "healthcare-providers";
 const ago = (days: number) => addDays(today(), -days);
 
+/** Adds new packs and new text in old ones. It runs at each start, so a change to a pack does not need a reset. */
 export function loadPacks(store: Store): void {
   for (const file of readdirSync(join(ROOT, "packs")).filter((f) => f.endsWith(".yaml"))) {
     const { personas, ...industry } = load(`packs/${file}`);
-    store.insert("industries", industry);
-    for (const persona of personas) store.insert("personas", { ...persona, industryId: industry.id });
+    save(store, "industries", industry);
+    for (const persona of personas) save(store, "personas", { ...persona, industryId: industry.id });
   }
+}
+
+function save(store: Store, table: "industries" | "personas", { id, ...row }: any): void {
+  if (store.find(table, id)) store.update(table, id, row);
+  else store.insert(table, { id, ...row });
 }
 
 export function loadSample(store: Store): void {
@@ -28,17 +35,16 @@ export function loadSample(store: Store): void {
   for (const offering of firm.offerings) store.insert("offerings", offering);
 
   const workflow = new Workflow(store, new LocalEngine());
-  const industryId = store.all("industries")[0]!.id;
-  for (const entry of load("sample/companies.yaml").companies) loadCompany(workflow, industryId, entry);
+  for (const entry of load("sample/companies.yaml").companies) loadCompany(workflow, entry);
   const campaigns = load("sample/campaign.yaml");
   loadOpenCampaign(workflow, campaigns.open);
-  loadFinishedCampaign(workflow, industryId, campaigns.finished);
+  loadFinishedCampaign(workflow, campaigns.finished);
 }
 
-function loadCompany(workflow: Workflow, industryId: string, entry: any): void {
+function loadCompany(workflow: Workflow, entry: any): void {
   const { store } = workflow;
-  const { id: companyId, name, domain, about } = entry;
-  store.insert("companies", { id: companyId, cik: "", name, domain, about, industryId, isSample: true });
+  const { id: companyId, name, domain, about, location, industryId = HEALTHCARE } = entry;
+  store.insert("companies", { id: companyId, cik: "", name, domain, about, location, industryId, isSample: true });
   for (const { daysAgo, ...source } of entry.sources) workflow.addSource(companyId, { ...source, publishedOn: ago(daysAgo) });
 
   const evidence = (quote: string) => evidenceFor(store, companyId, quote);
@@ -85,35 +91,105 @@ function loadOpenCampaign(workflow: Workflow, entry: any): void {
 }
 
 /** Makes sent messages and outcomes in the past, so that the report has something to show. */
-function loadFinishedCampaign(workflow: Workflow, industryId: string, entry: any): void {
+function loadFinishedCampaign(workflow: Workflow, entry: any): void {
   const { store } = workflow;
   const start = onWeekday(ago(entry.startedDaysAgo));
   store.insert("campaigns", { id: entry.id, name: entry.name, offeringId: entry.offeringId, createdOn: start });
-  for (const { id, name } of entry.companies) {
-    store.insert("companies", { id, cik: "", name, industryId, domain: "", about: "Part of the finished sample campaign. No research is loaded.", isSample: true });
+  for (const { id, name, location } of entry.companies) {
+    store.insert("companies", { id, cik: "", name, location, industryId: HEALTHCARE, domain: "", about: "Part of the finished sample campaign. No research is loaded.", isSample: true });
   }
   for (const person of entry.people) {
     const contact = workflow.addContact({ companyId: person.company, name: person.name, title: person.title, origin: "Sample data" });
-    const match = store.insert("matches", {
-      companyId: person.company, personaId: contact.personaId!, offeringId: entry.offeringId, signalId: null, status: "accepted", madeBy: "sample",
+    loadSequence(store, { contact, campaign: entry, body: entry.body, signalId: null, start, steps: person.stepsSent, kinds: person.outcomes });
+  }
+}
+
+interface PastSequence {
+  contact: T.Contact;
+  campaign: { id: string; offeringId: string };
+  body: string;
+  signalId: string | null;
+  start: string;
+  steps: number;
+  kinds: T.OutcomeKind[];
+}
+
+/** Makes one finished sequence. All replies belong to the last message that was sent. */
+function loadSequence(store: Store, { contact, campaign, body, signalId, start, steps, kinds }: PastSequence): void {
+  const { companyId, personaId } = contact;
+  const match =
+    store.all("matches", { companyId, personaId: personaId!, offeringId: campaign.offeringId })[0] ??
+    store.insert("matches", {
+      companyId, personaId: personaId!, offeringId: campaign.offeringId, signalId, status: "accepted", madeBy: "sample",
       problem: "Sample history", reason: "Sample history", counter: "Sample history", fit: 3, evidence: [],
     });
-    const sequence = store.insert("sequences", {
-      campaignId: entry.id, contactId: contact.id, matchId: match.id, status: "finished", statusReason: "Sample history",
-      plan: { reason: "Sample history", problem: "", offering: "Nursing time and virtual nursing", proof: "", ask: "" },
+  const sequence = store.insert("sequences", {
+    campaignId: campaign.id, contactId: contact.id, matchId: match.id, status: "finished", statusReason: "Sample history",
+    plan: { reason: "Sample history", problem: "", offering: store.get("offerings", campaign.offeringId).name, proof: "", ask: "" },
+  });
+  let last = { id: "", day: start };
+  for (let step = 1; step <= steps; step++) {
+    const day = addWeekdays(start, (step - 1) * 4);
+    const { id } = store.insert("messages", {
+      campaignId: campaign.id, sequenceId: sequence.id, step, channel: "email", purpose: "Sample history", subject: "Sample history",
+      body, claims: [], checks: [], scheduledOn: day, status: "sent", approvedHash: null, sentOn: day, writer: "you", originalBody: "", mailId: null,
     });
-    let last = { id: "", day: start };
-    for (let step = 1; step <= person.stepsSent; step++) {
-      const day = addWeekdays(start, (step - 1) * 4);
-      const { id } = store.insert("messages", {
-        campaignId: entry.id, sequenceId: sequence.id, step, channel: "email", purpose: "Sample history", subject: "Sample history",
-        body: "The text of finished sample messages is not included.", claims: [], checks: [], scheduledOn: day, status: "sent", approvedHash: null, sentOn: day, writer: "you", originalBody: "", mailId: null,
-      });
-      last = { id, day };
-    }
-    store.update("contacts", contact.id, { lastContactedOn: last.day });
-    person.outcomes.forEach((kind: T.OutcomeKind, i: number) =>
-      store.insert("outcomes", { messageId: last.id, contactId: contact.id, kind, happenedOn: addDays(last.day, 2 + i * 6), note: "" }),
-    );
+    last = { id, day };
   }
+  store.update("contacts", contact.id, { lastContactedOn: last.day });
+  kinds.forEach((kind, i) => store.insert("outcomes", { messageId: last.id, contactId: contact.id, kind, happenedOn: addDays(last.day, 2 + i * 6), note: "" }));
+}
+
+const GROUP_COMPANIES = 4;
+const FIRST_DAYS_AGO = 345;
+const LAST_DAYS_AGO = 25;
+
+/** Makes a year of invented results. The groups in the file decide how many people gave a positive reply. */
+export function loadHistory(store: Store): void {
+  const { people, messages, industries } = load("sample/history.yaml");
+  const workflow = new Workflow(store, new LocalEngine());
+  let made = 0;
+  for (const { industryId, event, campaigns, groups, companies } of industries) {
+    for (const { titles: _, ...campaign } of campaigns) store.insert("campaigns", { ...campaign, createdOn: ago(FIRST_DAYS_AGO) });
+    companies.forEach(([name, location]: [string, string], i: number) => {
+      const group = groups[i % groups.length];
+      const round = Math.floor(i / groups.length);
+      const campaign = campaigns[group.campaign ?? round % campaigns.length];
+      const length: "short" | "long" = group.length ?? (round % 2 ? "long" : "short");
+      const start = onWeekday(ago(Math.round(FIRST_DAYS_AGO - (i / (companies.length - 1)) * (FIRST_DAYS_AGO - LAST_DAYS_AGO))));
+      const company = store.insert("companies", { name, location, industryId, domain: "", cik: "", about: "Part of the invented results from the last year.", isSample: true });
+      const signalId = group.event ? loadEvent(workflow, company, event, addDays(start, -20)) : null;
+      // The positive replies of a group are divided between its companies.
+      const positives = Math.floor((group.positive + GROUP_COMPANIES - 1 - round) / GROUP_COMPANIES);
+      campaign.titles.forEach((title: string, n: number) => {
+        const person = `${people.first[made % people.first.length]} ${people.last[(made * 7 + Math.floor(made / people.first.length) * 3) % people.last.length]}`;
+        const contact = workflow.addContact({
+          companyId: company.id, name: person, title, origin: "Sample data", emailVerified: true,
+          email: `${person.toLowerCase().replace(/[^a-z]+/g, ".")}@${name.toLowerCase().replace(/[^a-z]+/g, "")}.example`,
+          location: made % 5 === 4 ? companies[(i + 5) % companies.length][1] : location,
+        });
+        // Each company starts at a different person, so one role does not get all the replies.
+        const place = (n + i) % campaign.titles.length;
+        const kinds: T.OutcomeKind[] = place < positives ? POSITIVE_ENDS[made % POSITIVE_ENDS.length]! : (OTHER_ENDS[`${place}/${i % 4}`] ?? []);
+        const body = messages[length].replaceAll("{company}", name);
+        loadSequence(store, { contact, campaign, body, signalId, start: addWeekdays(start, n % 3), steps: kinds.length ? 1 + (made % 3) : 3, kinds });
+        made++;
+      });
+    });
+  }
+}
+
+const POSITIVE_ENDS: T.OutcomeKind[][] = [["interested", "meeting", "opportunity"], ["interested", "not interested"], ["interested", "meeting", "not interested"]];
+/** The replies of people who did not say yes, by their place in the company and the group. Most people do not answer. */
+const OTHER_ENDS: Record<string, T.OutcomeKind[]> = { "4/0": ["not interested"], "4/1": ["not interested"], "4/2": ["not interested"], "3/3": ["not interested"] };
+
+function loadEvent(workflow: Workflow, company: T.Company, event: { title: string; text: string }, day: string): string {
+  const { store } = workflow;
+  const text = event.text.replace("{company}", company.name);
+  workflow.addSource(company.id, { title: event.title, url: "", kind: "news", publishedOn: day, text });
+  const evidence = evidenceFor(store, company.id, text);
+  store.insert("statements", { companyId: company.id, topic: "Growth", text, status: "reported", evidence });
+  return store.insert("signals", {
+    companyId: company.id, title: event.title, summary: text, happenedOn: day, expiresOn: addDays(day, 120), departments: [], personaIds: [], evidence,
+  }).id;
 }

@@ -11,6 +11,9 @@ const COLUMNS: Record<string, string[]> = {
   company: ["company", "company name", "account", "account name", "organization"],
   email: ["email", "email address", "work email", "e-mail"],
   linkedin: ["linkedin", "linkedin url", "url", "profile url", "person linkedin url"],
+  location: ["location", "person location", "contact location"],
+  city: ["city", "person city", "contact city"],
+  state: ["state", "state/region", "person state", "contact state"],
   optedOut: ["opted out", "opt out", "do not contact", "unsubscribed"],
 };
 const YES = new Set(["yes", "y", "true", "1", "x"]);
@@ -42,7 +45,7 @@ export function importContacts(workflow: Workflow, csv: string, companyId?: stri
     const linkedin = /^https:\/\//i.test(cell("linkedin")) ? cell("linkedin") : "";
     try {
       const contact: Pick<T.Contact, "companyId" | "name" | "title"> & Partial<T.Contact> = {
-        companyId: company, name, title: cell("title"), email, linkedin, optedOut: YES.has(cell("optedOut").toLowerCase()), origin: "CSV file",
+        companyId: company, name, title: cell("title"), email, linkedin, location: cell("location") || [cell("city"), cell("state")].filter(Boolean).join(", "), optedOut: YES.has(cell("optedOut").toLowerCase()), origin: "CSV file",
       };
       workflow.addContact(contact);
       result.added++;

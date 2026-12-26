@@ -1,12 +1,12 @@
 import { useState } from "react";
 import type * as T from "../../shared/types.ts";
 import { call } from "../api.ts";
-import { Field, Page, useAction, useReference } from "../ui.tsx";
+import { Field, Page, RolePicker, useAction, useReference } from "../ui.tsx";
 
 const WEIGHTS: [keyof T.Weights, string][] = [["fit", "Offering fit"], ["reason", "Reason to write now"], ["influence", "Influence"], ["relationship", "Relationship"], ["reachability", "Reachability"]];
 
 export function Setup() {
-  const { reference } = useReference();
+  const { reference, industryId } = useReference();
   return (
     <Page title="Setup" lead="What your firm sells, how you write, and the limits the planner must respect.">
       <p className="connection">
@@ -18,9 +18,10 @@ export function Setup() {
         <h2>Roles in {reference.industries.map((i) => i.name.toLowerCase()).join(" and ")}</h2>
         <p className="muted">These come from the files in the packs folder.</p>
         <div className="cards">
-          {reference.personas.map((p) => (
+          {reference.personas.filter((p) => !industryId || p.industryId === industryId).map((p) => (
             <article key={p.id} className="panel">
               <h3>{p.name} <small>{p.buyingRole}</small></h3>
+              <small>{reference.industries.find((i) => i.id === p.industryId)?.name}</small>
               <p>{p.responsibilities}</p>
               <small>Measured on {p.measures.join(", ").toLowerCase()}</small>
             </article>
@@ -114,11 +115,7 @@ function OfferingForm({ id, initial, onDone }: { id?: string; initial: Omit<T.Of
     <form className="panel form" onSubmit={(e) => { e.preventDefault(); save(); }}>
       <Field label="Name"><input required {...text("name")} /></Field>
       <Field label="Problem it solves"><textarea required rows={2} {...text("problem")} /></Field>
-      <fieldset className="roles"><legend>Roles that have this problem</legend>
-        {reference.personas.map((p) => (
-          <label key={p.id} className="check"><input type="checkbox" checked={form.personaIds.includes(p.id)} onChange={(e) => setForm({ ...form, personaIds: e.target.checked ? [...form.personaIds, p.id] : form.personaIds.filter((x) => x !== p.id) })} />{p.name}</label>
-        ))}
-      </fieldset>
+      <RolePicker label="Roles that have this problem" value={form.personaIds} onChange={(personaIds) => setForm({ ...form, personaIds })} />
       <Field label="Proof" hint="One on each line. A draft can use only these results."><textarea {...lines("proof")} /></Field>
       <div className="pair">
         <Field label="Signs of need" hint="One on each line"><textarea {...lines("signs")} /></Field>

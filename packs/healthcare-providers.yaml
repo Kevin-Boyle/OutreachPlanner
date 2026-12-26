@@ -1,5 +1,7 @@
 # An industry pack tells the planner how one industry works.
-# To add an industry, copy this file, change the content and run `npm run reset`.
+# To add an industry, copy this file, change the content and start the planner again.
+# Each role has an id that no other pack uses. The kind of role uses the same words in every pack,
+# so the report can compare industries.
 id: healthcare-providers
 name: Healthcare providers
 summary: >-
@@ -50,6 +52,7 @@ events:
 personas:
   - id: cno
     name: Chief nursing officer
+    kind: Front line
     buyingRole: decides
     responsibilities: Runs nursing across all units. Owns staffing, retention and quality of care at the bedside.
     measures: [Nurse turnover, Agency labor spend, Hours of care per patient day, Falls and pressure injuries]
@@ -59,6 +62,7 @@ personas:
     titles: [chief nursing officer, chief nurse executive, vice president nursing, vice president patient care services]
   - id: cio
     name: Chief information officer
+    kind: Technology
     buyingRole: decides
     responsibilities: Runs clinical and business systems, data, security and technology spending.
     measures: [System availability, Cost of technology as a share of revenue, Number of applications, Project delivery]
@@ -68,6 +72,7 @@ personas:
     titles: [chief information officer, chief digital officer, vice president information technology, chief digital and information officer]
   - id: patient-access
     name: Patient access leader
+    kind: Customer access
     buyingRole: influences
     responsibilities: Runs scheduling, registration, referrals and the contact center.
     measures: [Days to third next available appointment, Calls abandoned, No-show rate, Referral completion]
@@ -77,6 +82,7 @@ personas:
     titles: [vice president patient access, director patient access, vice president access, director contact center, vice president consumer experience]
   - id: coo
     name: Chief operating officer
+    kind: Operations
     buyingRole: decides
     responsibilities: Runs hospitals and clinics day to day. Owns capacity, throughput and cost.
     measures: [Length of stay, Bed occupancy, Operating margin, Clinic use]
@@ -86,6 +92,7 @@ personas:
     titles: [chief operating officer, president hospital operations, vice president operations, hospital president]
   - id: cfo
     name: Chief financial officer
+    kind: Finance
     buyingRole: decides
     responsibilities: Owns financial results, contracts with insurers and capital spending.
     measures: [Operating margin, Days cash on hand, Denial rate, Cost to collect]
@@ -95,6 +102,7 @@ personas:
     titles: [chief financial officer, vice president finance, vice president revenue cycle]
   - id: cmio
     name: Clinical informatics leader
+    kind: Digital tools
     buyingRole: influences
     responsibilities: Connects clinicians and technology. Decides how clinical tools fit into daily work.
     measures: [Time in the record after hours, Tool adoption, Alert volume]
@@ -104,6 +112,7 @@ personas:
     titles: [chief medical information officer, chief medical informatics officer, chief nursing informatics officer, director clinical informatics]
   - id: compliance
     name: Compliance and privacy leader
+    kind: Risk and compliance
     buyingRole: can block
     responsibilities: Reviews vendors, patient data use and new technology for legal and ethical risk.
     measures: [Open audit findings, Time to review a vendor, Reported incidents]

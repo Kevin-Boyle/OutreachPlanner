@@ -36,7 +36,7 @@ describe("dates", () => {
 });
 
 describe("titles", () => {
-  const personas = sample().store.all("personas");
+  const personas = sample().store.all("personas", { industryId: "healthcare-providers" });
   it.each([
     ["CIO", "cio"],
     ["Sr. VP, Patient Access", "patient-access"],
@@ -50,7 +50,7 @@ describe("titles", () => {
 
 describe("score", () => {
   const weights = { fit: 35, reason: 25, influence: 20, relationship: 10, reachability: 10 };
-  const contact = { id: "c", companyId: "co", name: "A", title: "CNO", personaId: "cno", email: "a@b.example", emailVerified: true, linkedin: "", relationship: "past client", origin: "", optedOut: false, lastContactedOn: null, notes: "" } satisfies T.Contact;
+  const contact = { id: "c", companyId: "co", name: "A", title: "CNO", personaId: "cno", email: "a@b.example", emailVerified: true, linkedin: "", location: "", relationship: "past client", origin: "", optedOut: false, lastContactedOn: null, notes: "" } satisfies T.Contact;
   const persona = { id: "cno", buyingRole: "decides", name: "CNO" } as T.Persona;
   const match = { offeringId: "o", fit: 5, evidence: [{}], status: "accepted" } as T.Match;
   const signal = { title: "Event", happenedOn: "2026-01-01", expiresOn: "2026-04-01", personaIds: ["cno"] } as T.Signal;

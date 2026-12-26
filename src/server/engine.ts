@@ -32,8 +32,10 @@ export interface DraftContext {
   settings: T.Settings;
   /** Drafts that the sender changed before sending, newest first. */
   edits: { before: string; after: string }[];
-  /** Messages that got a positive reply, newest first. */
-  worked: string[];
+  /** Messages that got a positive reply, from the same industry first. */
+  worked: { industry: string; body: string }[];
+  /** Differences in earlier results that are probably not chance. */
+  patterns: string[];
 }
 
 export interface NewStep {

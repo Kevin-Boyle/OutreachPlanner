@@ -1,9 +1,11 @@
 import { randomUUID } from "node:crypto";
 import type * as T from "../shared/types.ts";
 import { approvalHash, checkMessage, finalText } from "./checks.ts";
+import { tidyPlace } from "../shared/places.ts";
+import { POSITIVE, lessonsFrom } from "./analysis.ts";
 import { type Day, addDays, addWeekdays, isDay, isWeekday, onWeekday, today } from "./dates.ts";
 import { Refused, type Store } from "./db.ts";
-import { type CompanyContext, type Engine, MAX_OFFERINGS_PER_PERSONA, type NewStep, STEP_DAYS } from "./engine.ts";
+import { type CompanyContext, type DraftContext, type Engine, MAX_OFFERINGS_PER_PERSONA, type NewStep, STEP_DAYS } from "./engine.ts";
 import { evidenceIsValid, toPassages } from "./evidence.ts";
 import { type IncomingMail, type Mailbox, NotSent, isBounceSender, mailKind, withoutQuotedText } from "./mail.ts";
 import { historyHold, holdReason, personaForTitle, score } from "./rank.ts";
@@ -159,6 +161,7 @@ export class Workflow {
       email,
       emailVerified: input.emailVerified ?? false,
       linkedin: input.linkedin ?? "",
+      location: tidyPlace(input.location ?? ""),
       relationship: input.relationship ?? "none",
       origin: input.origin ?? "added by hand",
       optedOut: input.optedOut ?? false,
@@ -232,7 +235,7 @@ export class Workflow {
       contact, company, persona, match, offering, signal,
       passages: this.store.passagesOf(company.id).filter((p) => quoted.has(p.id)),
       settings: this.store.settings(),
-      ...this.lessons(),
+      ...this.lessons(company.industryId),
     });
     // The draft can take a long time. Check again that nothing changed while it was written.
     const after = person();
@@ -243,15 +246,19 @@ export class Workflow {
     return this.saveSequence({ campaignId, contactId, matchId: match.id, plan, steps, start, writer: this.engine.name === "claude" ? "claude" : "template" });
   }
 
-  /** What the person changed in earlier drafts, and which messages worked. New drafts can use both. */
-  lessons(): { edits: { before: string; after: string }[]; worked: string[] } {
+  /** What the person changed in earlier drafts, which messages worked, and which patterns are clear. New drafts can use all three. */
+  lessons(industryId: string): Pick<DraftContext, "edits" | "worked" | "patterns"> {
     const sent = this.store.all("messages", { status: "sent" }).filter((m) => m.channel === "email" && m.originalBody).reverse();
-    const positive = new Set(
-      this.store.all("outcomes").filter((o) => ["interested", "meeting", "opportunity"].includes(o.kind)).map((o) => o.messageId),
-    );
+    const positive = new Set(this.store.all("outcomes").filter((o) => POSITIVE.includes(o.kind)).map((o) => o.messageId));
+    const industryOf = (contactId: string) => this.store.get("industries", this.store.get("companies", this.store.get("contacts", contactId).companyId).industryId);
+    const worked = sent.filter((m) => positive.has(m.id) && m.sequenceId)
+      .map((m) => ({ body: m.body, industry: industryOf(this.store.get("sequences", m.sequenceId!).contactId) }));
     return {
       edits: sent.filter((m) => m.body !== m.originalBody).slice(0, MAX_LESSONS).map((m) => ({ before: m.originalBody, after: m.body })),
-      worked: sent.filter((m) => positive.has(m.id)).slice(0, MAX_LESSONS).map((m) => m.body),
+      // The sort keeps the order of messages in the same group, so the newest are first in each.
+      worked: worked.sort((a, b) => Number(b.industry.id === industryId) - Number(a.industry.id === industryId)).slice(0, MAX_LESSONS)
+        .map(({ body, industry }) => ({ industry: industry.name, body })),
+      patterns: lessonsFrom(this.store).found.filter((l) => l.industryIds.includes(industryId) || l.kind === "shared").map((l) => l.text),
     };
   }
 
@@ -313,11 +320,21 @@ export class Workflow {
       .filter((m) => m.status !== "cancelled" && m.id !== exceptId).length;
   }
 
+  /** The industries of the people in the campaign, or of the offering if nobody is in it yet. The most frequent is first. */
+  industriesOf(campaign: T.Campaign): string[] {
+    const people = this.store.all("sequences", { campaignId: campaign.id }).map((s) => this.store.get("companies", this.store.get("contacts", s.contactId).companyId).industryId);
+    const { personaIds } = this.store.get("offerings", campaign.offeringId);
+    const personas = this.store.all("personas");
+    const ids = people.length ? people : personas.filter((p) => personaIds.includes(p.id)).map((p) => p.industryId);
+    const counts = [...Map.groupBy(ids, (id) => id)].sort(([, a], [, b]) => b.length - a.length);
+    return counts.length ? counts.map(([id]) => id) : [personas[0]!.industryId];
+  }
+
   async addPost(campaignId: string): Promise<T.Message> {
     const campaign = this.store.get("campaigns", campaignId);
     const offering = this.store.get("offerings", campaign.offeringId);
-    const personas = this.store.all("personas");
-    const industry = this.store.get("industries", personas.find((p) => offering.personaIds.includes(p.id))?.industryId ?? personas[0]!.industryId);
+    const industry = this.store.get("industries", this.industriesOf(campaign)[0]!);
+    const personas = this.store.all("personas", { industryId: industry.id });
     const step = await this.engine.post({ offering, industry, personas, settings: this.store.settings() });
     return this.savePost(campaignId, step, addWeekdays(today(), 1), this.engine.name === "claude" ? "claude" : "template");
   }

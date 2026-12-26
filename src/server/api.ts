@@ -1,6 +1,8 @@
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
 import { z } from "zod";
+import { tidyPlace } from "../shared/places.ts";
 import type * as T from "../shared/types.ts";
+import { attempts, tally } from "./analysis.ts";
 import { MODEL, estimateUsd, spentThisMonth } from "./claude.ts";
 import { importContacts } from "./csv.ts";
 import { addDays, isDay, today } from "./dates.ts";
@@ -17,17 +19,19 @@ const text = (max = 400) => z.string().trim().max(max);
 const day = z.string().refine(isDay, "Use a date in the form YYYY-MM-DD.");
 const webAddress = text(500).refine((v) => v === "" || /^https?:\/\//i.test(v), "A link starts with https://");
 
-const NewCompany = z.object({ name: text(120).min(1, "Enter a company name."), domain: text(120).default(""), about: text(400).default(""), cik: z.string().trim().regex(/^\d{0,10}$/, "A CIK number has up to 10 digits.").default(""), industryId: text() });
+const place = text(120).transform(tidyPlace);
+
+const NewCompany = z.object({ name: text(120).min(1, "Enter a company name."), domain: text(120).default(""), about: text(400).default(""), location: place.default(""), cik: z.string().trim().regex(/^\d{0,10}$/, "A CIK number has up to 10 digits.").default(""), industryId: text() });
 const NewSource = z.object({
   title: text(200).min(1, "Enter a title."), url: webAddress.default(""), kind: z.enum(["filing", "plan", "news", "website", "pasted"]),
   publishedOn: day.nullable(), text: z.string().min(40, "Paste at least a few sentences.").max(400_000),
 });
 const NewContact = z.object({
   companyId: text(), name: text(120).min(1, "Enter a name."), title: text(160).min(1, "Enter a title."),
-  email: z.union([z.literal(""), z.email("Enter a valid email address.")]).default(""), linkedin: webAddress.default(""),
+  email: z.union([z.literal(""), z.email("Enter a valid email address.")]).default(""), linkedin: webAddress.default(""), location: place.default(""),
 });
 const ContactPatch = z.object({
-  personaId: text().nullable(), email: z.union([z.literal(""), z.email()]), emailVerified: z.boolean(), linkedin: webAddress,
+  personaId: text().nullable(), email: z.union([z.literal(""), z.email()]), emailVerified: z.boolean(), linkedin: webAddress, location: place,
   relationship: z.enum(["none", "shared connection", "prior contact", "past client"]), notes: text(2000), optedOut: z.boolean(),
 }).partial();
 const weight = z.number().min(0).max(100);
@@ -91,6 +95,21 @@ export function createApi(workflow: Workflow, { mailbox = null, watch = new Watc
     return c.json({ error: "Something went wrong. The server window has the details." }, 500);
   });
 
+  /** Each list can show one industry. Without the parameter, it shows all of them. */
+  const industryFilter = (c: Context) => {
+    const industryId = c.req.query("industry");
+    if (industryId) store.get("industries", industryId);
+    const ids = new Set(store.all("companies").filter((x) => !industryId || x.industryId === industryId).map((x) => x.id));
+    return { industryId, has: (companyId: string) => ids.has(companyId) };
+  };
+
+  /** Public records also give the head office. It fills an empty location, but does not replace one. */
+  const addPublicSource = (companyId: string, { location, ...source }: Parameters<Workflow["addSource"]>[1] & { location: string }) => {
+    const saved = workflow.addSource(companyId, source);
+    if (location && !store.get("companies", companyId).location) store.update("companies", companyId, { location: tidyPlace(capitals(location)) });
+    return saved;
+  };
+
   const accountCounts = (company: T.Company) => ({
     ...company,
     sources: store.all("sources", { companyId: company.id }).length,
@@ -133,25 +152,39 @@ export function createApi(workflow: Workflow, { mailbox = null, watch = new Watc
   );
 
   app.get("/today", (c) => {
-    const waiting = store.all("messages").filter((m) => m.status === "draft" || m.status === "approved").map(present);
+    const { has, industryId } = industryFilter(c);
+    const isHere = (contactId: string) => has(store.get("contacts", contactId).companyId);
+    // A LinkedIn post has no person, so its campaign decides.
+    const shows = (m: ReturnType<typeof present>) => (m.contact ? has(m.contact.companyId) : !industryId || workflow.industriesOf(store.get("campaigns", m.campaignId)).includes(industryId));
+    const waiting = store.all("messages").filter((m) => m.status === "draft" || m.status === "approved").map(present).filter(shows);
     const active = waiting.filter((m) => m.sequenceStatus !== "paused");
     return c.json({
       due: active.filter((m) => m.status === "approved" && m.scheduledOn <= today()),
       upcoming: active.filter((m) => m.status === "approved" && m.scheduledOn > today() && m.scheduledOn <= addDays(today(), 7)).length,
       drafts: active.filter((m) => m.status === "draft").sort((a, b) => a.scheduledOn.localeCompare(b.scheduledOn)),
-      actions: nextActions(workflow),
-      replies: store.all("replies", { handled: false }).map((r) => ({ ...r, contact: store.get("contacts", r.contactId), campaignId: store.get("messages", r.messageId).campaignId })),
-      sending: store.all("messages", { status: "sending" }).map(present),
-      news: store.all("findings", { status: "new" }).sort((a, b) => b.publishedOn.localeCompare(a.publishedOn)).slice(0, 8).map((f) => ({ ...f, company: store.get("companies", f.companyId).name })),
-      paused: store.all("sequences", { status: "paused" }).map((s) => ({ ...s, contact: store.get("contacts", s.contactId) })),
-      best: workflow.rank().filter((r) => !r.hold).slice(0, 5),
-      toReview: store.all("companies").map(accountCounts).filter((a) => a.toReview > 0 || (a.sources > 0 && a.statements === 0)),
-      unmet: workflow.unmetSignals().map((s) => ({ ...s, company: store.get("companies", s.companyId).name })),
+      actions: nextActions(workflow).filter((a) => isHere(a.contactId)),
+      replies: store.all("replies", { handled: false }).filter((r) => isHere(r.contactId)).map((r) => ({ ...r, contact: store.get("contacts", r.contactId), campaignId: store.get("messages", r.messageId).campaignId })),
+      sending: store.all("messages", { status: "sending" }).map(present).filter(shows),
+      news: store.all("findings", { status: "new" }).filter((f) => has(f.companyId)).sort((a, b) => b.publishedOn.localeCompare(a.publishedOn)).slice(0, 8).map((f) => ({ ...f, company: store.get("companies", f.companyId).name })),
+      paused: store.all("sequences", { status: "paused" }).filter((s) => isHere(s.contactId)).map((s) => ({ ...s, contact: store.get("contacts", s.contactId) })),
+      best: workflow.rank().filter((r) => !r.hold && has(r.company.id)).slice(0, 5),
+      toReview: store.all("companies").filter((x) => has(x.id)).map(accountCounts).filter((a) => a.toReview > 0 || (a.sources > 0 && a.statements === 0)),
+      unmet: workflow.unmetSignals().filter((s) => has(s.companyId)).map((s) => ({ ...s, company: store.get("companies", s.companyId).name })),
     });
   });
 
   // Companies
-  app.get("/companies", (c) => c.json(store.all("companies").map(accountCounts)));
+  app.get("/companies", (c) => {
+    const { has } = industryFilter(c);
+    const results = Map.groupBy(attempts(store), (a) => a.company.id);
+    return c.json(store.all("companies").filter((x) => has(x.id)).map((x) => {
+      const here = results.get(x.id) ?? [];
+      return {
+        ...accountCounts(x), ...tally(here),
+        lastContactOn: store.all("contacts", { companyId: x.id }).map((p) => p.lastContactedOn ?? "").sort().at(-1) || null,
+      };
+    }));
+  });
   app.post("/companies", async (c) => {
     const input = NewCompany.parse(await c.req.json());
     store.get("industries", input.industryId);
@@ -177,7 +210,7 @@ export function createApi(workflow: Workflow, { mailbox = null, watch = new Watc
     });
   });
   app.patch("/companies/:id", async (c) => {
-    const patch = NewCompany.pick({ name: true, about: true, cik: true }).partial().parse(await c.req.json());
+    const patch = NewCompany.pick({ name: true, about: true, location: true, cik: true }).partial().parse(await c.req.json());
     return c.json(store.update("companies", store.get("companies", c.req.param("id")).id, patch));
   });
   app.delete("/companies/:id", (c) => {
@@ -188,11 +221,11 @@ export function createApi(workflow: Workflow, { mailbox = null, watch = new Watc
   app.post("/companies/:id/sources", async (c) => c.json(workflow.addSource(c.req.param("id"), NewSource.parse(await c.req.json())), 201));
   app.post("/companies/:id/sources/sec", async (c) => {
     const { company } = z.object({ company: text(20).min(1, "Enter a ticker or a CIK number.") }).parse(await c.req.json());
-    return c.json(workflow.addSource(c.req.param("id"), await readAnnualReport(company)), 201);
+    return c.json(addPublicSource(c.req.param("id"), await readAnnualReport(company)), 201);
   });
   app.post("/companies/:id/sources/nonprofit", async (c) => {
     const { ein } = z.object({ ein: text(12) }).parse(await c.req.json());
-    return c.json(workflow.addSource(c.req.param("id"), await readNonprofit(ein.replace(/\D/g, ""))), 201);
+    return c.json(addPublicSource(c.req.param("id"), await readNonprofit(ein.replace(/\D/g, ""))), 201);
   });
   app.get("/nonprofits", async (c) => c.json(await searchNonprofits(text(120).min(2, "Enter a name.").parse(c.req.query("q") ?? ""))));
   app.delete("/sources/:id", (c) => {
@@ -226,7 +259,10 @@ export function createApi(workflow: Workflow, { mailbox = null, watch = new Watc
   app.post("/findings/:id/dismiss", (c) => c.json(store.update("findings", store.get("findings", c.req.param("id")).id, { status: "dismissed" })));
 
   // People
-  app.get("/people", (c) => c.json(workflow.rank()));
+  app.get("/people", (c) => {
+    const { has } = industryFilter(c);
+    return c.json(workflow.rank().filter((r) => has(r.company.id)));
+  });
   app.post("/people", async (c) => c.json(workflow.addContact(NewContact.parse(await c.req.json())), 201));
   app.post("/people/import", async (c) => {
     const { csv, companyId } = z.object({ csv: z.string().min(1, "The file is empty.").max(5_000_000), companyId: text().optional() }).parse(await c.req.json());
@@ -242,9 +278,10 @@ export function createApi(workflow: Workflow, { mailbox = null, watch = new Watc
   });
 
   // Campaigns
-  app.get("/campaigns", (c) =>
-    c.json(
-      store.all("campaigns").map((campaign) => {
+  app.get("/campaigns", (c) => {
+    const { industryId } = industryFilter(c);
+    return c.json(
+      store.all("campaigns").filter((x) => !industryId || workflow.industriesOf(x).includes(industryId)).map((campaign) => {
         const messages = store.all("messages", { campaignId: campaign.id });
         const count = (status: T.MessageStatus) => messages.filter((m) => m.status === status).length;
         return {
@@ -254,8 +291,8 @@ export function createApi(workflow: Workflow, { mailbox = null, watch = new Watc
           drafts: count("draft"), approved: count("approved"), sent: count("sent"),
         };
       }),
-    ),
-  );
+    );
+  });
   app.post("/campaigns", async (c) => {
     const { name, offeringId } = z.object({ name: text(120).min(1, "Enter a name."), offeringId: text() }).parse(await c.req.json());
     store.get("offerings", offeringId);
@@ -314,9 +351,12 @@ export function createApi(workflow: Workflow, { mailbox = null, watch = new Watc
   app.get("/calendar", (c) => {
     const from = day.parse(c.req.query("from"));
     const to = day.parse(c.req.query("to"));
+    const { has, industryId } = industryFilter(c);
+    const roles = new Set(store.all("personas").filter((p) => !industryId || p.industryId === industryId).map((p) => p.id));
     return c.json({
-      messages: store.all("messages").filter((m) => m.scheduledOn >= from && m.scheduledOn <= to && m.status !== "cancelled").map(present),
-      conferences: store.all("conferences").filter((e) => e.startsOn <= to && e.endsOn >= from),
+      messages: store.all("messages").filter((m) => m.scheduledOn >= from && m.scheduledOn <= to && m.status !== "cancelled").map(present)
+        .filter((m) => (m.contact ? has(m.contact.companyId) : !industryId || workflow.industriesOf(store.get("campaigns", m.campaignId)).includes(industryId))),
+      conferences: store.all("conferences").filter((e) => e.startsOn <= to && e.endsOn >= from && (e.personaIds.length === 0 || e.personaIds.some((p) => roles.has(p)))),
     });
   });
 
@@ -327,7 +367,7 @@ export function createApi(workflow: Workflow, { mailbox = null, watch = new Watc
     return c.json({ ok: true });
   });
 
-  app.get("/report", (c) => c.json(buildReport(workflow)));
+  app.get("/report", (c) => c.json(buildReport(workflow, industryFilter(c).industryId)));
 
   // Setup
   app.patch("/settings", async (c) => c.json(store.saveSettings(SettingsPatch.parse(await c.req.json()))));
@@ -337,6 +377,9 @@ export function createApi(workflow: Workflow, { mailbox = null, watch = new Watc
   app.all("*", (c) => c.json({ error: "Not found." }, 404));
   return app;
 }
+
+/** The SEC writes a city in capitals. */
+const capitals = (text: string) => text.replace(/[A-Z]{3,}/g, (word) => word[0] + word.slice(1).toLowerCase());
 
 /** Reads again from one day before the last check. The planner knows which mail it has already recorded. */
 export async function checkInbox(workflow: Workflow, mailbox: Mailbox): Promise<number> {

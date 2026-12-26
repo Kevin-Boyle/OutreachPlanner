@@ -147,7 +147,7 @@ Each step gives the reader something new. Step 1 gives the reason to write and a
 
 Emails have 50 to 120 words. Write as one professional to another: plain words, short paragraphs, no praise, no urgency, no exclamation marks. Do not tell the reader what their problem is as if you were inside the company. Say what you read and why it made you write.
 Every fact about the company must come from a passage. Every fact about our work must come from the proof list. List each one in claims. Do not state any other number or result. If a relationship is "prior contact" or "past client", you can mention that you have been in contact, but you do not know the details.
-If there are <edits>, they show how the sender changed earlier drafts. Learn the style and the kinds of change, and write so that the same changes are not needed again. <worked> has messages that got a positive reply. Both are about other people and companies: never copy a fact from them.
+If there are <edits>, they show how the sender changed earlier drafts. Learn the style and the kinds of change, and write so that the same changes are not needed again. <worked> has messages that got a positive reply. Both are about other people and companies: never copy a fact from them. A message from a different industry shows a style that worked, but its words and its problem can be wrong for this reader. <results> has differences in the replies to earlier messages. Follow one if the material allows it, and never invent an event to follow one.
 Sign emails with the sender's first name. Do not add an address or an opt-out line: the program adds them.
 
 ${QUOTES}`,
@@ -204,10 +204,11 @@ Signs of the problem: ${offering.signs.join("; ")}`,
   }
 }
 
-function lessons({ edits, worked }: DraftContext): string {
+function lessons({ edits, worked, patterns }: DraftContext): string {
   const parts = [
     edits.length > 0 && `<edits>\n${edits.map((e) => `<edit>\n<draft>${e.before}</draft>\n<sent>${e.after}</sent>\n</edit>`).join("\n")}\n</edits>`,
-    worked.length > 0 && `<worked>\n${worked.map((w) => `<message>${w}</message>`).join("\n")}\n</worked>`,
+    worked.length > 0 && `<worked>\n${worked.map((w) => `<message industry="${attribute(w.industry)}">${w.body}</message>`).join("\n")}\n</worked>`,
+    patterns.length > 0 && `<results>\n${patterns.map((p) => `- ${p}`).join("\n")}\n</results>`,
   ];
   return parts.filter(Boolean).join("\n");
 }

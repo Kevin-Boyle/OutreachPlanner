@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addDays, today } from "../src/server/dates.ts";
-import { compare, likelyRange } from "../src/server/report.ts";
+import { likelyRange } from "../src/shared/compare.ts";
+import { compare } from "../src/server/analysis.ts";
 import { type NewFinding, Watch, eventFor, isAbout, readFilings, readGdelt } from "../src/server/watch.ts";
 import { sample } from "./helpers.ts";
 
@@ -31,7 +32,7 @@ describe("headlines", () => {
     ["Mercy Health opens clinic", "Mercy Health", true],
   ])("%s", (title, company, expected) => expect(isAbout(title, company)).toBe(expected));
   it("finds the kind of event", () => {
-    const industry = sample().store.all("industries")[0]!;
+    const industry = sample().store.get("industries", "healthcare-providers");
     expect(eventFor("Harbor Valley announces merger with Lake Health", industry)).toBe("Merger or affiliation");
     expect(eventFor("X Inc changed a director or a senior officer", industry)).toBe("New leader");
     expect(eventFor("Five facts about X", industry)).toBe("");
@@ -56,7 +57,7 @@ describe("the watch", () => {
   });
   it("reports a failure and continues", async () => {
     const { watch, store } = setup(() => { throw new Error("offline"); });
-    store.insert("companies", { name: "Real Co", industryId: "healthcare-providers", domain: "", about: "", cik: "", isSample: false });
+    store.insert("companies", { name: "Real Co", industryId: "healthcare-providers", domain: "", about: "", location: "", cik: "", isSample: false });
     expect(await watch.check()).toEqual({ added: 0, problems: ["Real Co: offline"] });
     expect(store.note("watch")).toBeNull();
   });
@@ -95,6 +96,6 @@ describe("lessons from earlier messages", () => {
     workflow.editMessage(third!.id, { body: `${third!.body}\nA new last line.` });
     for (const m of [first!, third!]) { workflow.approve(m.id); workflow.markSent(m.id); }
     workflow.recordOutcome(first!.id, "interested");
-    expect(workflow.lessons()).toEqual({ edits: [{ before: third!.body, after: `${third!.body}\nA new last line.` }], worked: [first!.body] });
+    expect(workflow.lessons("healthcare-providers")).toEqual({ patterns: [], edits: [{ before: third!.body, after: `${third!.body}\nA new last line.` }], worked: [{ industry: "Healthcare providers", body: first!.body }] });
   });
 });

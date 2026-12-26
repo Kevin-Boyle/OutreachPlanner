@@ -2,6 +2,7 @@
 companies:
   - id: harbor-valley
     name: Harbor Valley Health
+    location: Port Merrow, WA
     domain: harborvalley.example
     about: Nonprofit health system with six hospitals and 74 clinics.
     sources:
@@ -125,15 +126,16 @@ companies:
         status: accepted
         quotes: ["Contracts with shared savings or shared risk covered 6 percent of net patient revenue."]
     contacts:
-      - { id: hv-c1, name: Imani Okafor-Reyes, title: Chief Digital and Information Officer, email: imani.okafor-reyes@harborvalley.example, emailVerified: true, linkedin: "https://linkedin.example/in/imani-okafor-reyes", relationship: shared connection }
-      - { id: hv-c2, name: Teodor Lindqvist, title: "VP, Patient Access", email: teodor.lindqvist@harborvalley.example, emailVerified: true, linkedin: "https://linkedin.example/in/teodor-lindqvist", relationship: none }
-      - { id: hv-c3, name: Marguerite Oyelaran, title: Chief Nursing Officer, email: marguerite.oyelaran@harborvalley.example, emailVerified: true, linkedin: "", relationship: prior contact }
-      - { id: hv-c4, name: Desmond Achterberg, title: Chief Financial Officer, email: desmond.achterberg@harborvalley.example, emailVerified: false, linkedin: "", relationship: none }
+      - { id: hv-c1, name: Imani Okafor-Reyes, title: Chief Digital and Information Officer, email: imani.okafor-reyes@harborvalley.example, emailVerified: true, linkedin: "https://linkedin.example/in/imani-okafor-reyes", relationship: shared connection, location: "Tillery, OR" }
+      - { id: hv-c2, name: Teodor Lindqvist, title: "VP, Patient Access", email: teodor.lindqvist@harborvalley.example, emailVerified: true, linkedin: "https://linkedin.example/in/teodor-lindqvist", relationship: none, location: "Port Merrow, WA" }
+      - { id: hv-c3, name: Marguerite Oyelaran, title: Chief Nursing Officer, email: marguerite.oyelaran@harborvalley.example, emailVerified: true, linkedin: "", relationship: prior contact, location: "Port Merrow, WA" }
+      - { id: hv-c4, name: Desmond Achterberg, title: Chief Financial Officer, email: desmond.achterberg@harborvalley.example, emailVerified: false, linkedin: "", relationship: none, location: "Port Merrow, WA" }
       - { id: hv-c5, name: Priyanka Voss, title: Chief Medical Information Officer, email: "", emailVerified: false, linkedin: "https://linkedin.example/in/priyanka-voss", relationship: none }
-      - { id: hv-c6, name: Calloway Brandt, title: Director of Contact Center, email: calloway.brandt@harborvalley.example, emailVerified: false, linkedin: "", relationship: none, optedOut: true }
+      - { id: hv-c6, name: Calloway Brandt, title: Director of Contact Center, email: calloway.brandt@harborvalley.example, emailVerified: false, linkedin: "", relationship: none, optedOut: true, location: "Port Merrow, WA" }
 
   - id: cedar-lakes
     name: Cedar Lakes Medical Group
+    location: Cedar Lakes, MN
     domain: cedarlakes.example
     about: Physician group with 410 doctors. Joined with Bluff County Hospital this year.
     sources:
@@ -191,13 +193,14 @@ companies:
         status: proposed
         quotes: ["More than 38 percent of our revenue now comes from value-based contracts.", "Each one arrives in a different format and on a different day."]
     contacts:
-      - { id: cl-c1, name: Anselm Whitcombe, title: CIO, email: anselm.whitcombe@cedarlakes.example, emailVerified: true, linkedin: "https://linkedin.example/in/anselm-whitcombe", relationship: past client }
-      - { id: cl-c2, name: Yesenia Holloway-Park, title: Chief Financial Officer, email: yesenia.hp@cedarlakes.example, emailVerified: true, linkedin: "", relationship: none }
-      - { id: cl-c3, name: Solveig Marchetti, title: Chief Operating Officer, email: solveig.marchetti@cedarlakes.example, emailVerified: false, linkedin: "", relationship: none }
-      - { id: cl-c4, name: Bertrand Osei, title: Senior Application Analyst, email: bertrand.osei@cedarlakes.example, emailVerified: true, linkedin: "", relationship: none }
+      - { id: cl-c1, name: Anselm Whitcombe, title: CIO, email: anselm.whitcombe@cedarlakes.example, emailVerified: true, linkedin: "https://linkedin.example/in/anselm-whitcombe", relationship: past client, location: "Cedar Lakes, MN" }
+      - { id: cl-c2, name: Yesenia Holloway-Park, title: Chief Financial Officer, email: yesenia.hp@cedarlakes.example, emailVerified: true, linkedin: "", relationship: none, location: "Halden, WI" }
+      - { id: cl-c3, name: Solveig Marchetti, title: Chief Operating Officer, email: solveig.marchetti@cedarlakes.example, emailVerified: false, linkedin: "", relationship: none, location: "Cedar Lakes, MN" }
+      - { id: cl-c4, name: Bertrand Osei, title: Senior Application Analyst, email: bertrand.osei@cedarlakes.example, emailVerified: true, linkedin: "", relationship: none, location: "Cedar Lakes, MN" }
 
   - id: juniper-ridge
     name: Juniper Ridge Children's
+    location: Juniper Ridge, CO
     domain: juniperridge.example
     about: Children's hospital with 220 beds. Loaded without research, so you can run that step.
     sources:
@@ -225,6 +228,97 @@ companies:
     signals: []
     matches: []
     contacts:
-      - { id: jr-c1, name: Odalys Fennimore, title: Director of Patient Access, email: odalys.fennimore@juniperridge.example, emailVerified: true, linkedin: "", relationship: none }
-      - { id: jr-c2, name: Hollis Trevanion, title: Chief Privacy Officer, email: hollis.trevanion@juniperridge.example, emailVerified: true, linkedin: "", relationship: shared connection }
-      - { id: jr-c3, name: Ingrid Baptiste-Moore, title: Chief Nursing Officer, email: ingrid.bm@juniperridge.example, emailVerified: true, linkedin: "", relationship: none }
+      - { id: jr-c1, name: Odalys Fennimore, title: Director of Patient Access, email: odalys.fennimore@juniperridge.example, emailVerified: true, linkedin: "", relationship: none, location: "Juniper Ridge, CO" }
+      - { id: jr-c2, name: Hollis Trevanion, title: Chief Privacy Officer, email: hollis.trevanion@juniperridge.example, emailVerified: true, linkedin: "", relationship: shared connection, location: "Juniper Ridge, CO" }
+      - { id: jr-c3, name: Ingrid Baptiste-Moore, title: Chief Nursing Officer, email: ingrid.bm@juniperridge.example, emailVerified: true, linkedin: "", relationship: none, location: "Juniper Ridge, CO" }
+
+  - id: tessaline
+    name: Tessaline Bank
+    location: Marrow Creek, IA
+    industryId: banks
+    domain: tessaline.example
+    about: Regional bank with 63 branches. Agreed to acquire Oxbow Savings this autumn.
+    sources:
+      - title: "Annual report: letter to shareholders"
+        kind: filing
+        url: https://tessaline.example/annual-report
+        daysAgo: 120
+        text: |
+          We opened 14,200 new accounts last year, against a plan of 19,000. Of every 100 people who started an online application, 34 finished it. We will rebuild account opening before the end of next year.
+
+          Our efficiency ratio was 66 percent. The goal is 60 percent within three years. We expect most of the savings to come from fewer vendors and fewer systems.
+
+          Branch visits fell 9 percent. We closed four branches and do not plan to close more next year.
+      - title: Tessaline Bank to acquire Oxbow Savings
+        kind: news
+        url: https://news.example/tessaline-oxbow
+        daysAgo: 45
+        text: |
+          Tessaline Bank has agreed to acquire Oxbow Savings, which has 19 branches in Illinois. The combined bank will have assets of about $11 billion. The banks expect to close the acquisition in the spring.
+
+          The two banks use different core systems. A joint team will choose one core system within six months of closing, the banks said. They expect annual cost savings of $24 million by the third year.
+      - title: Risk committee summary
+        kind: plan
+        url: https://tessaline.example/risk-committee
+        daysAgo: 60
+        text: |
+          The committee reviewed the use of artificial intelligence. Eleven vendors have added AI features to products that the bank already uses. The bank does not have one list of these features. Management will present a review process at the next meeting.
+    statements:
+      - { topic: Customers and accounts, text: "The bank opened 14,200 new accounts against a plan of 19,000.", status: stated, quote: "We opened 14,200 new accounts last year, against a plan of 19,000." }
+      - { topic: Customers and accounts, text: "About one third of online applications are finished.", status: stated, quote: "Of every 100 people who started an online application, 34 finished it." }
+      - { topic: Financial result, text: "The efficiency ratio is 66 percent against a goal of 60 percent.", status: stated, quote: "Our efficiency ratio was 66 percent. The goal is 60 percent within three years." }
+      - { topic: Systems, text: "The two banks use different core systems and will choose one.", status: reported, quote: "The two banks use different core systems." }
+      - { topic: Artificial intelligence, text: "Eleven vendors added AI features, and there is no single list of them.", status: stated, quote: "Eleven vendors have added AI features to products that the bank already uses." }
+    signals:
+      - id: ts-oxbow
+        title: Agreed to acquire Oxbow Savings
+        summary: The banks use different core systems. A joint team will choose one within six months of closing.
+        quote: Tessaline Bank has agreed to acquire Oxbow Savings, which has 19 branches in Illinois.
+        daysAgo: 45
+        lastsDays: 240
+        departments: [Information technology, Finance, Operations]
+        personaIds: [bank-cio, bank-cfo, bank-coo]
+      - id: ts-ai-review
+        title: Review process for AI is due at the next risk meeting
+        summary: The risk committee asked for one process. Eleven vendors already added AI features.
+        quote: Management will present a review process at the next meeting.
+        daysAgo: 60
+        lastsDays: 120
+        departments: [Risk, Information technology]
+        personaIds: [bank-risk, bank-cio]
+    matches:
+      - id: ts-m1
+        personaId: bank-cio
+        offeringId: systems-after-merger
+        problem: Two core systems must become one, and nobody has said who makes the final decision.
+        reason: This leader will be measured on the date and on the savings.
+        counter: The core vendor may offer to plan the change at no cost.
+        fit: 5
+        signal: ts-oxbow
+        status: accepted
+        quotes: ["A joint team will choose one core system within six months of closing, the banks said."]
+      - id: ts-m2
+        personaId: bank-risk
+        offeringId: ai-oversight
+        problem: Eleven vendors added AI features, and the bank has no single list of them.
+        reason: This leader must present a review process at the next committee meeting.
+        counter: The process may already be written and need only approval.
+        fit: 5
+        signal: ts-ai-review
+        status: accepted
+        quotes: ["The bank does not have one list of these features.", "Management will present a review process at the next meeting."]
+      - id: ts-m3
+        personaId: bank-digital
+        offeringId: account-opening
+        problem: Two of three people who start an online application do not finish it.
+        reason: This leader owns the online application, and the bank has said that it will be rebuilt.
+        counter: The acquisition may delay the work until one core system is chosen.
+        fit: 4
+        signal: null
+        status: proposed
+        quotes: ["Of every 100 people who started an online application, 34 finished it.", "We will rebuild account opening before the end of next year."]
+    contacts:
+      - { id: ts-c1, name: Leopold Anquetil-Rhys, title: Chief Information Officer, email: leopold.ar@tessaline.example, emailVerified: true, linkedin: "", relationship: none, location: "Marrow Creek, IA" }
+      - { id: ts-c2, name: Oluwaseun Trask, title: Chief Risk Officer, email: oluwaseun.trask@tessaline.example, emailVerified: true, linkedin: "", relationship: shared connection, location: "Dunmore Falls, IL" }
+      - { id: ts-c3, name: Sunniva Castellblanch, title: "VP, Digital Banking", email: sunniva.c@tessaline.example, emailVerified: true, linkedin: "", relationship: none, location: "Verity, MO" }
+      - { id: ts-c4, name: Barnaby Okonedo-Lisle, title: Chief Financial Officer, email: "", emailVerified: false, linkedin: "https://linkedin.example/in/barnaby-okonedo-lisle", relationship: none, location: "Marrow Creek, IA" }

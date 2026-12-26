@@ -1,0 +1,78 @@
+# Invented results from the last year. They give the report enough people to compare.
+# The planner makes the people, dates and replies from the lists and the counts below, in the same way each time.
+people:
+  first: [Aurelio, Beatrix, Cormac, Dagny, Ezekiel, Farrah, Gideon, Halima, Isolde, Jarvis, Katya, Lorcan, Maribel, Nikhil, Ottilie, Percival, Quilla, Rosalba, Soren, Tamsin, Ulises, Verity, Wendell, Xiomara, Yusuf, Zelda, Ambrose, Bronwyn, Caspian, Delphine, Emrys, Fiona, Griffin, Hestia, Ignatius, Juno, Kestrel, Linnea, Magnus, Nerys]
+  last: [Abellard, Birchwood, Cazalet, Dunmarrow, Eastlake, Fairweather, Garrowby, Hollingrake, Ivarsson, Jessamy, Kingsolver-Ito, Larkmoor, Montclaire, Northcott, Okparaeke, Penhallow, Quintrell, Ravensdale, Silverthorne, Tregarth, Umberfield, Vasquinho, Winterbourne, Yarrowby, Zielinska, Ashgrove, Bellweather, Copperfield, Devereaux-Lin, Elderwood, Foxglove, Greymarsh, Hawksmoor, Ironwood, Juniperson, Kettleburn, Lockridge, Merriweather, Nightingale-Roy, Oakhurst, Pemberwick]
+messages:
+  short: |
+    I saw that {company} has a decision to make about this in the next few months. We have done the same work with organizations of a similar size.
+
+    I can send you the list of questions we use at the start. Would that be useful?
+
+    Rowan
+  long: |
+    My firm works with organizations like {company} on problems that sit between departments. In the last few years we have helped leadership teams plan the work, agree who makes each decision, and measure the result after the first six months.
+
+    We usually start with a short review. In that review we speak with the people who do the work, read the reports that you already have, and compare what we find with other organizations of a similar size. At the end you have a short list of actions, with an owner and a date for each one.
+
+    I would like to introduce the firm and learn more about your priorities for the year. I can also share examples of similar work and the names of people who can tell you about it.
+
+    Could we find thirty minutes in the next two weeks?
+
+    Rowan
+# One group is four companies with five people each. "positive" is the number of positive replies in the group.
+industries:
+  - industryId: healthcare-providers
+    event: { title: New outpatient center, text: "{company} will open a new outpatient center next year." }
+    campaigns:
+      - { id: history-nursing, name: "Nursing time, past year", offeringId: nursing-time, titles: [Chief Nursing Officer, Chief Operating Officer, VP Nursing, "VP, Operations", VP Patient Care Services] }
+      - { id: history-access, name: "Patient access, past year", offeringId: access-redesign, titles: ["VP, Patient Access", Chief Operating Officer, Director of Patient Access, Hospital President, Director of Contact Center] }
+    groups:
+      - { event: true, length: short, positive: 12 }
+      - { event: true, length: long, positive: 3 }
+      - { event: false, length: short, positive: 3 }
+      - { event: false, length: long, positive: 0 }
+    companies:
+      - [Bramble Coast Health, "Bramble Coast, NC"]
+      - [Ninefold River Medical Center, "Ninefold, TN"]
+      - [Quarry Hill Hospital, "Quarry Hill, VT"]
+      - [Saltgrass Regional, "Saltgrass, TX"]
+      - [Wren Hollow Health, "Wren Hollow, OH"]
+      - [Pale Moon Memorial, "Pale Moon, AZ"]
+      - [Thistlewick Clinic, "Thistlewick, PA"]
+      - [Grand Marsh Health, "Grand Marsh, LA"]
+      - [Copper Basin Medical, "Copper Basin, NV"]
+      - [Larkspur Point Hospital, "Larkspur Point, CA"]
+      - [Three Forks Community Health, "Three Forks, MO"]
+      - [Whitcomb Bay Health, "Whitcomb Bay, MA"]
+      - [Red Osier Medical Group, "Red Osier, MN"]
+      - [Palmetto Reach Health, "Palmetto Reach, SC"]
+      - [Stonecrop Regional, "Stonecrop, TX"]
+      - [Fenwick Shore Hospital, "Fenwick Shore, MD"]
+  - industryId: banks
+    event: { title: Agreement to buy a smaller bank, text: "{company} has agreed to acquire a smaller bank in the same region." }
+    campaigns:
+      - { id: history-ai, name: "AI oversight, past year", offeringId: ai-oversight, titles: [Chief Information Officer, Chief Risk Officer, "VP, Digital Banking", Chief Compliance Officer, Chief Technology Officer] }
+      - { id: history-systems, name: "Systems after a merger, past year", offeringId: systems-after-merger, titles: [Chief Information Officer, Chief Financial Officer, Chief Operating Officer, "VP, Finance", Chief Technology Officer] }
+    groups:
+      - { event: true, campaign: 0, positive: 12 }
+      - { event: false, campaign: 0, positive: 3 }
+      - { event: true, campaign: 1, positive: 3 }
+      - { event: false, campaign: 1, positive: 0 }
+    companies:
+      - [Hollin Creek Bank, "Hollin Creek, VA"]
+      - [Farrier State Bank, "Farrier, NE"]
+      - [Copperline Credit Union, "Copperline, MI"]
+      - [Bluestem Trust, "Bluestem, OK"]
+      - [Oldfield Savings, "Oldfield, NY"]
+      - [Pinyon Community Bank, "Pinyon, NM"]
+      - [Marigold Credit Union, "Marigold, FL"]
+      - [Three Lanterns Bank, "Three Lanterns, GA"]
+      - [Drumlin National, "Drumlin, WI"]
+      - [Sable River Bank, "Sable River, IN"]
+      - [Tidewrack Savings, "Tidewrack, NJ"]
+      - [Juncture Credit Union, "Juncture, KY"]
+      - [Hearthstone Valley Bank, "Hearthstone, ID"]
+      - [Amberley Trust, "Amberley, AL"]
+      - [Longacre Bank, "Longacre, IL"]
+      - [Windrow Farmers Bank, "Windrow, SD"]

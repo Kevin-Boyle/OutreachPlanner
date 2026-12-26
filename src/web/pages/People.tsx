@@ -1,24 +1,25 @@
 import { Fragment, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
+import { STATES, stateOf } from "../../shared/places.ts";
 import type * as T from "../../shared/types.ts";
 import { type Account, type CampaignRow, call, useData } from "../api.ts";
-import { Dialog, Empty, Factors, Field, Loading, Page, fullDay, plural, useAction, useReference } from "../ui.tsx";
+import { Dialog, Empty, Factors, Field, Loading, Page, fullDay, plural, useAction, useIndustryPath, useReference } from "../ui.tsx";
 
 export function People() {
-  const { data, error, reload } = useData<T.Ranked[]>("/people");
+  const { data, error, reload } = useData<T.Ranked[]>(useIndustryPath("/people"));
   const [params, setParams] = useSearchParams();
   const [open, setOpen] = useState<"add" | "import" | null>(null);
   if (!data) return <Loading error={error} />;
   const query = params.get("q") ?? "";
   const wanted = query.toLowerCase();
-  const people = data.filter((r) => [r.contact.name, r.contact.title, r.company.name].some((v) => v.toLowerCase().includes(wanted)));
+  const people = data.filter((r) => [r.contact.name, r.contact.title, r.company.name, placeWords(r.contact.location || r.company.location)].some((v) => v.toLowerCase().includes(wanted)));
   return (
     <Page
       title="People"
       lead="Highest score first. People you must not contact now are at the end, whatever their score."
       actions={<><button type="button" onClick={() => setOpen("import")}>Import a CSV file</button><button type="button" className="primary" onClick={() => setOpen("add")}>Add person</button></>}
     >
-      <input type="search" className="search" aria-label="Search people" placeholder="Name, title or company" value={query} onChange={(e) => setParams(e.target.value ? { q: e.target.value } : {}, { replace: true })} />
+      <input type="search" className="search" aria-label="Search people" placeholder="Name, title, company or place" value={query} onChange={(e) => setParams(e.target.value ? { q: e.target.value } : {}, { replace: true })} />
       {people.length ? <PeopleTable key={people.length === 1 ? people[0]!.contact.id : "all"} people={people} reload={reload} /> : <Empty>Nobody matches this search.</Empty>}
       {open === "add" && <AddPerson onClose={() => setOpen(null)} onAdded={reload} />}
       {open === "import" && <ImportPeople onClose={() => setOpen(null)} onAdded={reload} />}
@@ -31,7 +32,7 @@ export function PeopleTable({ people, reload }: { people: T.Ranked[]; reload: ()
   return (
     <div className="scroll">
       <table className="people">
-        <thead><tr><th>Score</th><th>Person</th><th>Best offering</th><th>Reason to write now</th><th><span className="hidden">Details</span></th></tr></thead>
+        <thead><tr><th>Score</th><th>Person</th><th>Location</th><th>Best offering</th><th>Reason to write now</th><th><span className="hidden">Details</span></th></tr></thead>
         <tbody>
           {people.map((r) => {
             const { contact } = r;
@@ -41,11 +42,12 @@ export function PeopleTable({ people, reload }: { people: T.Ranked[]; reload: ()
                 <tr className={r.hold ? "held" : ""}>
                   <td><b className="score">{r.score}</b></td>
                   <td><b>{contact.name}</b><small>{contact.title}, <Link to={`/companies/${r.company.id}`}>{r.company.name}</Link></small></td>
+                  <td><Place own={contact.location} company={r.company.location} /></td>
                   <td>{r.offering?.name ?? <span className="muted">None</span>}</td>
                   <td>{r.hold ? <span className="hold">{r.hold}</span> : (r.signal?.title ?? <span className="muted">No recent event</span>)}</td>
                   <td><button type="button" className="quiet" aria-expanded={isOpen} onClick={() => setOpenId(isOpen ? null : contact.id)}>{isOpen ? "Hide" : "Details"}</button></td>
                 </tr>
-                {isOpen && <tr className="details"><td colSpan={5}><Details ranked={r} reload={reload} /></td></tr>}
+                {isOpen && <tr className="details"><td colSpan={6}><Details ranked={r} reload={reload} /></td></tr>}
               </Fragment>
             );
           })}
@@ -53,6 +55,14 @@ export function PeopleTable({ people, reload }: { people: T.Ranked[]; reload: ()
       </table>
     </div>
   );
+}
+
+const placeWords = (place: string) => `${place} ${STATES[stateOf(place) ?? ""]?.[0] ?? ""}`;
+
+/** If the person's own location is not known, this shows where the company is, and says so. */
+export function Place({ own, company }: { own: string; company: string }) {
+  if (own) return own;
+  return company ? <span className="muted">{company}<small>Company location</small></span> : <span className="muted">Not known</span>;
 }
 
 function Details({ ranked: r, reload }: { ranked: T.Ranked; reload: () => Promise<void> }) {
@@ -80,6 +90,7 @@ function Details({ ranked: r, reload }: { ranked: T.Ranked; reload: () => Promis
           </select>
         </Field>
         <Field label="Email"><input type="email" key={contact.email} defaultValue={contact.email} onBlur={(e) => e.target.value !== contact.email && save({ email: e.target.value, emailVerified: false })} /></Field>
+        <Field label="Location" hint={contact.location || !r.company.location ? "City and state" : `Not known. The company is in ${r.company.location}`}><input key={contact.location} defaultValue={contact.location} onBlur={(e) => e.target.value.trim() !== contact.location && save({ location: e.target.value })} /></Field>
         <label className="check"><input type="checkbox" checked={contact.emailVerified} disabled={!contact.email || busy !== null} onChange={(e) => save({ emailVerified: e.target.checked })} />I checked this address</label>
         <Field label="Notes" hint="For example, where this person is active online"><textarea rows={2} key={contact.notes} defaultValue={contact.notes} onBlur={(e) => e.target.value.trim() !== contact.notes && save({ notes: e.target.value })} /></Field>
         <small>
@@ -139,8 +150,8 @@ interface PersonForm { companyId?: string; onClose: () => void; onAdded: () => P
 export function AddPerson({ companyId, onClose, onAdded }: PersonForm) {
   const { data: companies } = useData<Account[]>("/companies");
   const { busy, run } = useAction();
-  const [form, setForm] = useState({ name: "", title: "", email: "", linkedin: "", companyId: companyId ?? "" });
-  const input = (key: "name" | "title" | "email" | "linkedin") => ({ value: form[key], onChange: (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value }) });
+  const [form, setForm] = useState({ name: "", title: "", email: "", linkedin: "", location: "", companyId: companyId ?? "" });
+  const input = (key: "name" | "title" | "email" | "linkedin" | "location") => ({ value: form[key], onChange: (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value }) });
   return (
     <Dialog title="Add person" onClose={onClose}>
       <form onSubmit={(e) => { e.preventDefault(); run("add", async () => { const c = await call<T.Contact>("POST", "/people", form); await onAdded(); onClose(); return c.personaId ? `${c.name} added.` : `${c.name} added. Link the title to a role in Details.`; }); }}>
@@ -155,6 +166,7 @@ export function AddPerson({ companyId, onClose, onAdded }: PersonForm) {
         <Field label="Name"><input required {...input("name")} /></Field>
         <Field label="Title" hint="The planner uses the title to find the role"><input required {...input("title")} /></Field>
         <Field label="Email" hint="Optional"><input type="email" {...input("email")} /></Field>
+        <Field label="Location" hint="Optional. City and state"><input {...input("location")} /></Field>
         <Field label="LinkedIn profile" hint="Optional"><input type="url" {...input("linkedin")} /></Field>
         <button className="primary" disabled={busy !== null}>Add person</button>
       </form>
@@ -167,7 +179,7 @@ export function ImportPeople({ companyId, onClose, onAdded }: PersonForm) {
   const [result, setResult] = useState<{ added: number; skipped: { row: number; reason: string }[] } | null>(null);
   return (
     <Dialog title="Import a CSV file" onClose={onClose}>
-      <p>The file needs a name and a title{companyId ? "" : ", and a company that is already in your list"}. Email, LinkedIn and "do not contact" columns are optional.</p>
+      <p>The file needs a name and a title{companyId ? "" : ", and a company that is already in your list"}. Email, LinkedIn, location (or city and state) and "do not contact" columns are optional.</p>
       <Field label="File">
         <input type="file" accept=".csv,text/csv" disabled={busy !== null} onChange={(e) => {
           const file = e.target.files?.[0];

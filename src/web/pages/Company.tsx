@@ -15,6 +15,7 @@ export function Company() {
   const { data, error, reload } = useData<CompanyView>(`/companies/${id}`);
   const { reference, reloadReference } = useReference();
   const { busy, run } = useAction();
+  const [editing, setEditing] = useState(false);
   const [shown, setShown] = useState<T.Evidence | null>(null);
   if (!data) return <Loading error={error} />;
 
@@ -37,7 +38,7 @@ export function Company() {
   return (
     <Page
       title={company.name}
-      lead={company.about}
+      lead={<>{company.about && <>{company.about}<br /></>}{reference.industries.find((i) => i.id === company.industryId)?.name}, {company.location || "location not known"} <button type="button" className="link" onClick={() => setEditing(true)}>Edit</button></>}
       actions={
         sources.length > 0 && (
           <div className="right">
@@ -49,6 +50,7 @@ export function Company() {
         )
       }
     >
+      {editing && <EditCompany company={company} onClose={() => setEditing(false)} onSaved={reload} />}
       <div className="tabs" role="tablist">
         {TABS.map((t) => (
           <button key={t} type="button" role="tab" aria-selected={t === tab} onClick={() => show(t)}>
@@ -238,6 +240,22 @@ function splitAt(text: string, quote: string): [string, string, string] | null {
   ).join("\\s+");
   const found = new RegExp(pattern).exec(text);
   return found && [text.slice(0, found.index), found[0], text.slice(found.index + found[0].length)];
+}
+
+function EditCompany({ company, onClose, onSaved }: { company: T.Company; onClose: () => void; onSaved: () => Promise<void> }) {
+  const { busy, run } = useAction();
+  const [form, setForm] = useState({ name: company.name, about: company.about, location: company.location });
+  const input = (key: keyof typeof form) => ({ value: form[key], onChange: (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value }) });
+  return (
+    <Dialog title="Edit company" onClose={onClose}>
+      <form onSubmit={(e) => { e.preventDefault(); run("edit", async () => { await call("PATCH", `/companies/${company.id}`, form); await onSaved(); onClose(); return "Saved."; }); }}>
+        <Field label="Name"><input required {...input("name")} /></Field>
+        <Field label="Short description"><input {...input("about")} /></Field>
+        <Field label="Location" hint="City and state of the head office"><input {...input("location")} /></Field>
+        <button className="primary" disabled={busy !== null}>Save</button>
+      </form>
+    </Dialog>
+  );
 }
 
 function News({ data, reload }: { data: CompanyView; reload: () => Promise<void> }) {

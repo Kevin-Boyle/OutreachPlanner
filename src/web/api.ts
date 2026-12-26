@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import type { Tally } from "../shared/compare.ts";
 import type * as T from "../shared/types.ts";
 
 export interface Reference {
@@ -21,6 +22,9 @@ export interface Account extends T.Company {
   accepted: number;
   toReview: number;
   people: number;
+}
+export interface CompanyRow extends Account, Tally {
+  lastContactOn: string | null;
 }
 export interface MessageView extends T.Message {
   finalText: string;

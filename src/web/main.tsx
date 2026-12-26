@@ -1,6 +1,7 @@
 import "@fontsource-variable/instrument-sans";
 import "@fontsource-variable/newsreader";
 import "./styles.css";
+import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, NavLink, Route, Routes } from "react-router";
 import { type Reference, useData } from "./api.ts";
@@ -20,14 +21,30 @@ const LINKS = [
   ["/calendar", "Calendar"], ["/report", "Report"], ["/setup", "Setup"],
 ] as const;
 
+const INDUSTRY_KEY = "industry";
+
 function App() {
   const { data: reference, error, reload } = useData<Reference>("/reference");
+  const [saved, setSaved] = useState(() => localStorage.getItem(INDUSTRY_KEY) ?? "");
   if (!reference) return <main><Loading error={error} /></main>;
+  // A reset can remove the saved industry.
+  const industryId = reference.industries.some((i) => i.id === saved) ? saved : "";
+  const setIndustry = (id: string) => {
+    localStorage.setItem(INDUSTRY_KEY, id);
+    setSaved(id);
+  };
   return (
-    <ReferenceContext value={{ reference, reloadReference: reload }}>
+    <ReferenceContext value={{ reference, reloadReference: reload, industryId, setIndustry }}>
       <a className="skip" href="#main">Skip to content</a>
       <aside className="side">
         <p className="brand"><img src="/icon.svg" alt="" width="26" height="26" />Outreach planner</p>
+        <label className="industry">
+          <span>Industry</span>
+          <select value={industryId} onChange={(e) => setIndustry(e.target.value)}>
+            <option value="">All industries</option>
+            {reference.industries.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
+          </select>
+        </label>
         <nav aria-label="Main">
           {LINKS.map(([to, label]) => <NavLink key={to} to={to} end={to === "/"}>{label}</NavLink>)}
         </nav>

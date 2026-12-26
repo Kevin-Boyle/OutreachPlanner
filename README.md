@@ -1,6 +1,6 @@
 # Outreach planner
 
-A consultant who wants to win work from a hospital system has to answer four questions before writing a single email. What is going on at this organization? Which of our offerings fits, and for whom? Who should I write to first? What can I honestly say?
+A consultant who wants to win work from a hospital system or a bank has to answer four questions before writing a single email. What is going on at this organization? Which of our offerings fits, and for whom? Who should I write to first? What can I honestly say?
 
 This app works through those questions in order. It reads what a company has published, matches the firm's offerings to roles at that company, ranks the people, drafts a short sequence of messages, and sends each one after you approve it. Each statement about the company links to the sentence it came from.
 
@@ -24,6 +24,7 @@ A good path through the sample:
 3. Open **People**. Odalys Fennimore is now ready. Open **Details** to see how the score is made, and add them to a campaign.
 4. Review the four drafts. Add a sentence with a number that is not in any source, and see that approval is blocked.
 5. Approve the messages, and find them in **Calendar**.
+6. Open **Report** to see what worked in a year of invented results. Then choose one industry in the menu.
 
 ## Use Claude
 
@@ -70,7 +71,15 @@ For another provider, also set the SMTP and IMAP hosts. Some companies turn off 
 
 **News.** The app searches the last 60 days of headlines for a company's name, and Form 8-K filings if you add its SEC number. You decide which headline is a reason to write, and for which match. A person who did not answer an earlier sequence comes back to the list only when there is a newer event.
 
-**Learning.** New drafts use your last four edits and the last four messages that got a positive reply, as examples of style. The report compares offerings, roles and reasons to write, but only between groups of 20 or more people, and it says when a difference is too small to separate from chance.
+**Learning.** New drafts use your last four edits and the last four messages that got a positive reply, as examples of style. They also get the lessons from the report.
+
+**Industries.** The industry in the menu limits every list to that industry. Companies and people have a location, and the map shows how many are in each state. If a person's own location is not known, the app uses the company's location and says so.
+
+**What works.** The report compares four things inside each industry: the reason to write, the length of the first email, the offering, and the kind of role. It then compares the results between industries, and separates three kinds of lesson: what works in more than one industry, what works in only one, and what worked in one but has too few people in another to know. A mix of industries is never compared as one group, because that can hide a pattern or make a false one.
+
+A group needs 20 people. The app reports a difference only if the 95% ranges of the two rates do not overlap. That is a strict test, so it can miss a real but small difference. It also cannot show the cause: if short emails went mostly to one kind of role, the role can be the reason. The first emails of the last 14 days are left out until there is a reply.
+
+![The report, with replies by month and the lessons from two industries](docs/report.png)
 
 **Replies.** A reply stops the remaining steps and pauses messages to colleagues at the same company. An opt-out stops all contact at once.
 
@@ -99,22 +108,22 @@ The keyword version fails in two ways. It misses needs that are described in oth
 
 | Source | What it gives | Key |
 | --- | --- | --- |
-| [SEC EDGAR](https://www.sec.gov/search-filings/edgar-application-programming-interfaces) | Business and results sections of the latest 10-K | None. The SEC asks you to identify yourself: set `SEC_USER_AGENT` in `.env` to a name and an email address |
-| [ProPublica Nonprofit Explorer](https://projects.propublica.org/nonprofits/api) | Up to five years of Form 990 figures | None |
+| [SEC EDGAR](https://www.sec.gov/search-filings/edgar-application-programming-interfaces) | Business and results sections of the latest 10-K, and the head office | None. The SEC asks you to identify yourself: set `SEC_USER_AGENT` in `.env` to a name and an email address |
+| [ProPublica Nonprofit Explorer](https://projects.propublica.org/nonprofits/api) | Up to five years of Form 990 figures, and the head office | None |
 | [GDELT](https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/) | Headlines from the last 60 days. The search sends the company name | None |
 | Pasted text | Plans, news, annual reports | None |
 
 ## Change it for your firm
 
 - **Offerings, your name, limits and weights:** the Setup page.
-- **Another industry:** copy `packs/healthcare-providers.yaml`. A pack has the pressures, roles, titles and events of one industry.
+- **Another industry:** copy a file in `packs/`, change it, and start the app again. A pack has the pressures, roles, titles and events of one industry. Healthcare providers and banks are included.
 - **An empty start:** run `npm run reset -- --yes`, then start with `SAMPLE=0 npm start`.
 
 ## Code
 
 ```
 packs/          one file for each industry
-sample/         the invented firm, companies and campaigns
+sample/         the invented firm, companies, campaigns and past results
 evals/          matching cases and the script that scores them
 src/shared/     types that the server and the web app share
 src/server/     database, workflow, ranking, checks, mail, news, Claude and data sources
@@ -134,6 +143,6 @@ npm run dev     # reloads when you change a file, at http://localhost:5173
 
 1. Find contacts through a data provider, with the source and the check date of each address.
 2. Suggest what a reply means, for you to confirm.
-3. Add a second industry pack.
+3. Compare the subject lines and the days of the week, when there are enough results.
 
 MIT licence.

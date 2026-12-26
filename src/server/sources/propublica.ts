@@ -62,6 +62,7 @@ export function nonprofitSource(ein: string, body: OrganizationResponse) {
     title: `Form 990 figures, ${filings.at(-1)?.tax_prd_yr} to ${filings[0]?.tax_prd_yr}`,
     url: `https://projects.propublica.org/nonprofits/organizations/${ein}`,
     kind: "filing" as const,
+    location: [body.organization?.city, body.organization?.state].filter(Boolean).join(", "),
     publishedOn: null,
     text,
   };

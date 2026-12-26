@@ -38,15 +38,15 @@ offerings:
   - id: systems-after-merger
     name: Systems plan after a merger
     problem: After a merger, two of everything stays in place because nobody has agreed which system to keep.
-    personaIds: [cio, cfo]
-    signs: [A signed merger or affiliation, More than one health record, A savings target from combining systems]
-    keywords: [merger, affiliation, electronic health record, single platform, legacy, applications, combined system]
+    personaIds: [cio, cfo, bank-cio, bank-cfo, bank-coo]
+    signs: [A signed merger or affiliation, More than one health record or core system, A savings target from combining systems]
+    keywords: [merger, affiliation, electronic health record, core system, single platform, legacy, applications, combined system]
     proof:
       - A two-hospital merger retired 61 of 190 applications in the first year.
     useful: the order in which we would review duplicate systems, and the ones we would leave until last
     question: Have the two teams agreed on who makes the final decision for each system?
     size: 10 weeks for the plan, then 6 to 12 months
-    poorFit: [The merger is not signed, Both organizations already use one record]
+    poorFit: [The merger is not signed, Both organizations already use one main system]
   - id: risk-contract-data
     name: Data for risk contracts
     problem: Finance and clinical teams use different numbers for the same patients, so income under risk contracts is hard to forecast.
@@ -62,12 +62,25 @@ offerings:
   - id: ai-oversight
     name: AI use and oversight
     problem: Departments buy AI tools faster than anyone can review them, and few leaders can list the tools in use.
-    personaIds: [cio, cmio, compliance]
+    personaIds: [cio, cmio, compliance, bank-cio, bank-risk, bank-digital]
     signs: [Ambient documentation pilots, A new AI committee, Public statements about AI]
     keywords: [artificial intelligence, ambient, AI tools, algorithm, governance]
     proof:
       - A health system reviewed 38 AI tools in eight weeks and stopped 9 of them.
     useful: the two-page intake form we use to sort AI tools by risk
-    question: Is there one list of the AI tools your clinicians use today?
+    question: Is there one list of the AI tools your teams use today?
     size: 8 to 12 weeks
     poorFit: [A review process already covers all AI tools]
+  - id: account-opening
+    name: Account opening redesign
+    problem: New customers start an online application and stop before the end, because the checks were designed for a branch.
+    personaIds: [bank-digital, bank-retail]
+    signs: [Many applications not finished, A new online account, A deposit growth target]
+    keywords: [account opening, application, abandoned, new accounts, identity check]
+    proof:
+      - One credit union moved from 38 to 61 completed applications for each 100 started.
+      - We cut an online application from 27 screens to 11.
+    useful: a one-page list of the questions that make people leave an application
+    question: At which screen do most people stop?
+    size: 10 to 14 weeks
+    poorFit: [The core system changes within a year, Online accounts are not a priority]

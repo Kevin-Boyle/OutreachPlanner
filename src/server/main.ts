@@ -8,16 +8,18 @@ import { Store } from "./db.ts";
 import { ClaudeEngine } from "./engine-claude.ts";
 import { LocalEngine } from "./engine-local.ts";
 import { ServerMailbox, mailConfig } from "./mail.ts";
-import { loadPacks, loadSample } from "./seed.ts";
+import { loadHistory, loadPacks, loadSample } from "./seed.ts";
 import { Watch } from "./watch.ts";
 import { Workflow } from "./workflow.ts";
 
 const root = join(import.meta.dirname, "../..");
 
 const store = new Store(process.env.DATABASE ?? join(root, "data/planner.db"));
-if (store.all("industries").length === 0) {
-  store.transaction(() => loadPacks(store));
-  if (process.env.SAMPLE !== "0") loadSample(store);
+const isNew = store.all("industries").length === 0;
+store.transaction(() => loadPacks(store));
+if (isNew && process.env.SAMPLE !== "0") {
+  loadSample(store);
+  loadHistory(store);
 }
 const engine = claudeIsConfigured() ? new ClaudeEngine(new Claude(store)) : new LocalEngine();
 

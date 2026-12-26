@@ -1,10 +1,10 @@
 import { Link } from "react-router";
 import { type TodayView, call, useData } from "../api.ts";
-import { CHANNEL, Empty, Loading, Page, OUTCOME, longDay, plural, shortDay, useAction, useReference } from "../ui.tsx";
+import { CHANNEL, Empty, Loading, Page, OUTCOME, longDay, plural, shortDay, useAction, useIndustryPath, useReference } from "../ui.tsx";
 
 export function Today() {
   const { reference, reloadReference } = useReference();
-  const { data, error, reload } = useData<TodayView>("/today");
+  const { data, error, reload } = useData<TodayView>(useIndustryPath("/today"));
   const { busy, run } = useAction();
   if (!data) return <Loading error={error} />;
   const { due, drafts, actions, paused, best, toReview, unmet, upcoming, replies, sending, news } = data;

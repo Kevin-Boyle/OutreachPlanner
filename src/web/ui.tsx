@@ -2,11 +2,17 @@ import { type ReactNode, createContext, useCallback, useContext, useEffect, useR
 import type * as T from "../shared/types.ts";
 import type { Reference } from "./api.ts";
 
-export const ReferenceContext = createContext<{ reference: Reference; reloadReference: () => Promise<void> } | null>(null);
+export const ReferenceContext = createContext<{ reference: Reference; reloadReference: () => Promise<void>; industryId: string; setIndustry: (id: string) => void } | null>(null);
 export function useReference() {
   const value = useContext(ReferenceContext);
   if (!value) throw new Error("No reference data");
   return value;
+}
+
+/** Adds the industry in the menu to a path, so that each list shows only that industry. */
+export function useIndustryPath(path: string): string {
+  const { industryId } = useReference();
+  return industryId ? `${path}${path.includes("?") ? "&" : "?"}industry=${encodeURIComponent(industryId)}` : path;
 }
 
 const NoticeContext = createContext<(text: string, tone?: "ok" | "error") => void>(() => {});
@@ -138,6 +144,24 @@ export function Factors({ factors }: { factors: T.Factor[] }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Checkboxes for roles, in a group for each industry. */
+export function RolePicker({ label, value, onChange }: { label: string; value: string[]; onChange: (ids: string[]) => void }) {
+  const { reference } = useReference();
+  return (
+    <fieldset className="roles">
+      <legend>{label}</legend>
+      {reference.industries.map((i) => (
+        <div key={i.id}>
+          {reference.industries.length > 1 && <h4>{i.name}</h4>}
+          {reference.personas.filter((p) => p.industryId === i.id).map((p) => (
+            <label key={p.id} className="check"><input type="checkbox" checked={value.includes(p.id)} onChange={(e) => onChange(e.target.checked ? [...value, p.id] : value.filter((x) => x !== p.id))} />{p.name}</label>
+          ))}
+        </div>
+      ))}
+    </fieldset>
   );
 }
 

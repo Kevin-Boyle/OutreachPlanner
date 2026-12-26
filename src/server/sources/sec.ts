@@ -5,6 +5,7 @@ const MAX_SECTION = 60_000;
 
 interface Submissions {
   name: string;
+  addresses?: { business?: { city?: string | null; stateOrCountry?: string | null } };
   filings: { recent: { form: string[]; accessionNumber: string[]; primaryDocument: string[]; filingDate: string[] } };
 }
 
@@ -19,9 +20,10 @@ export async function readAnnualReport(company: string) {
   const body = JSON.parse(await getText("SEC EDGAR", `https://data.sec.gov/submissions/CIK${cik}.json`, headers)) as Submissions;
   const filing = newestAnnualReport(body);
   if (!filing) throw new Refused(`${body.name} has no recent 10-K filing.`);
+  const office = body.addresses?.business;
   const url = `https://www.sec.gov/Archives/edgar/data/${Number(cik)}/${filing.accession.replace(/-/g, "")}/${filing.document}`;
   const text = annualReportSections(htmlToText(await getText("SEC EDGAR", url, headers)));
-  return { title: `${body.name} 10-K, filed ${filing.date}`, url, kind: "filing" as const, publishedOn: filing.date, text };
+  return { title: `${body.name} 10-K, filed ${filing.date}`, url, kind: "filing" as const, publishedOn: filing.date, text, location: [office?.city, office?.stateOrCountry].filter(Boolean).join(", ") };
 }
 
 async function cikFor(company: string, headers: Record<string, string>): Promise<string> {

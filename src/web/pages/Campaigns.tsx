@@ -2,10 +2,10 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import type * as T from "../../shared/types.ts";
 import { type CampaignRow, call, useData } from "../api.ts";
-import { Dialog, Empty, Field, Loading, Page, useAction, useReference } from "../ui.tsx";
+import { Dialog, Empty, Field, Loading, Page, useAction, useIndustryPath, useReference } from "../ui.tsx";
 
 export function Campaigns() {
-  const { data, error } = useData<CampaignRow[]>("/campaigns");
+  const { data, error } = useData<CampaignRow[]>(useIndustryPath("/campaigns"));
   const { reference } = useReference();
   const { busy, run } = useAction();
   const navigate = useNavigate();

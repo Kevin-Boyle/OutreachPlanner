@@ -76,11 +76,17 @@ finished:
   name: Nursing time, autumn
   offeringId: nursing-time
   startedDaysAgo: 75
+  body: |
+    I work with hospitals that want to give nurses more time with patients. Four medical units returned 47 minutes per shift to each bedside nurse.
+
+    Would it help to see the measures we used?
+
+    Rowan
   companies:
-    - { id: past-alder, name: Alder Falls Regional }
-    - { id: past-kestrel, name: Kestrel Bay Hospital }
-    - { id: past-monarch, name: Monarch Plains Health }
-    - { id: past-tamarack, name: Tamarack Community Hospital }
+    - { id: past-alder, name: Alder Falls Regional, location: "Alder Falls, WI" }
+    - { id: past-kestrel, name: Kestrel Bay Hospital, location: "Kestrel Bay, ME" }
+    - { id: past-monarch, name: Monarch Plains Health, location: "Monarch, KS" }
+    - { id: past-tamarack, name: Tamarack Community Hospital, location: "Tamarack, MI" }
   people:
     - { company: past-alder, name: Rosalind Achebe-Thorne, title: Chief Nursing Officer, stepsSent: 1, outcomes: [interested, meeting, opportunity] }
     - { company: past-alder, name: Emeric Solano, title: Chief Operating Officer, stepsSent: 3, outcomes: [] }

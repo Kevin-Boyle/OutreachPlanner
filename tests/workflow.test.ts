@@ -52,7 +52,7 @@ describe("an engine that invents things", () => {
 describe("the full path without a key", () => {
   it("goes from a company name to an approved sequence", async () => {
     const { store, workflow } = sample();
-    const company = store.insert("companies", { name: "New Company", industryId: "healthcare-providers", domain: "", about: "", cik: "", isSample: false });
+    const company = store.insert("companies", { name: "New Company", industryId: "healthcare-providers", domain: "", about: "", location: "", cik: "", isSample: false });
     workflow.addSource(company.id, {
       title: "News", url: "", kind: "news", publishedOn: addDays(today(), -5),
       text: "New Company will open a contact center in May.\n\nPatients wait six weeks for an appointment, and each clinic controls its own scheduling.",
@@ -199,7 +199,7 @@ Di,Rao,CFO,Harbor Valley Health,di@hv.example,yes`,
 describe("report", () => {
   it("counts people once, whatever number of messages they had", () => {
     const report = buildReport(sample().workflow);
-    expect(report.totals).toEqual({ companies: 4, people: 8, messages: 19, replied: 4, positive: 2, meetings: 2, opportunities: 1, bounced: 1 });
+    expect(report.totals).toEqual({ companies: 4, people: 8, messages: 19, contacted: 8, replied: 4, positive: 2, meetings: 2, opportunities: 1, bounced: 1 });
     expect(report.byStep.map((s) => [s.contacted, s.replied])).toEqual([[8, 1], [6, 1], [5, 2]]);
     expect(report.byPersona.reduce((n, r) => n + r.contacted, 0)).toBe(8);
   });

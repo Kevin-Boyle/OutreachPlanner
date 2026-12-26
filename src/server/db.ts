@@ -11,7 +11,7 @@ create table if not exists industries (
   departments text not null, vocabulary text not null, topics text not null, events text not null);
 create table if not exists personas (
   id text primary key, industryId text not null references industries(id), name text not null,
-  buyingRole text not null, responsibilities text not null, measures text not null,
+  kind text not null default '', buyingRole text not null, responsibilities text not null, measures text not null,
   problems text not null, titles text not null);
 create table if not exists offerings (
   id text primary key, name text not null, problem text not null, personaIds text not null,
@@ -19,7 +19,7 @@ create table if not exists offerings (
   question text not null, size text not null, poorFit text not null);
 create table if not exists companies (
   id text primary key, name text not null, industryId text not null references industries(id),
-  domain text not null, about text not null, cik text not null default '', isSample integer not null);
+  domain text not null, about text not null, location text not null default '', cik text not null default '', isSample integer not null);
 create table if not exists sources (
   id text primary key, companyId text not null references companies(id) on delete cascade,
   title text not null, url text not null, kind text not null, publishedOn text, retrievedOn text not null);
@@ -42,7 +42,7 @@ create table if not exists matches (
 create table if not exists contacts (
   id text primary key, companyId text not null references companies(id) on delete cascade,
   name text not null, title text not null, personaId text references personas(id),
-  email text not null, emailVerified integer not null, linkedin text not null,
+  email text not null, emailVerified integer not null, linkedin text not null, location text not null default '',
   relationship text not null, origin text not null, optedOut integer not null,
   lastContactedOn text, notes text not null);
 create table if not exists campaigns (
@@ -83,6 +83,9 @@ create index if not exists messages_day on messages(scheduledOn);
 
 /** Columns that a database from an earlier version does not have. */
 const ADDED_COLUMNS: [table: string, column: string, definition: string][] = [
+  ["personas", "kind", "text not null default ''"],
+  ["companies", "location", "text not null default ''"],
+  ["contacts", "location", "text not null default ''"],
   ["companies", "cik", "text not null default ''"],
   ["messages", "originalBody", "text not null default ''"],
   ["messages", "mailId", "text"],

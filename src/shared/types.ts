@@ -33,6 +33,8 @@ export interface Persona {
   id: string;
   industryId: string;
   name: string;
+  /** The same words in every industry, so that roles can be compared between industries. */
+  kind: string;
   buyingRole: BuyingRole;
   responsibilities: string;
   measures: string[];
@@ -61,6 +63,8 @@ export interface Company {
   industryId: string;
   domain: string;
   about: string;
+  /** The head office, for example "Madison, WI". Empty if it is not known. */
+  location: string;
   /** The SEC number of a public company, or empty. */
   cik: string;
   isSample: boolean;
@@ -135,6 +139,8 @@ export interface Contact {
   email: string;
   emailVerified: boolean;
   linkedin: string;
+  /** Where this person works. Empty if it is not known. */
+  location: string;
   relationship: Relationship;
   origin: string;
   optedOut: boolean;

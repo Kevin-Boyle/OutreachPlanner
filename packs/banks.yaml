@@ -1,0 +1,118 @@
+id: banks
+name: Banks and credit unions
+summary: >-
+  Community and regional banks and credit unions. Most income comes from the difference between what
+  loans earn and what deposits cost. Public banks file a 10-K, and all of them answer to an examiner.
+pressures:
+  - Customers move deposits to accounts that pay more
+  - Examiners expect written control over vendors, models and data
+  - Core systems are old, and a change takes years
+  - New customers start an application on a phone and do not finish it
+  - Branch visits fall, but branches still cost the same
+departments: [Retail banking, Digital banking, Information technology, Finance, Operations, Risk, Contact center]
+vocabulary:
+  - { term: Core system, meaning: The system that holds accounts and posts transactions }
+  - { term: Efficiency ratio, meaning: "Cost divided by revenue. A lower number is better" }
+  - { term: Net interest margin, meaning: The difference between loan income and deposit cost }
+  - { term: Model risk, meaning: "The risk that a calculation used in a decision is wrong, or is used wrongly" }
+  - { term: Matter requiring attention, meaning: A problem that an examiner tells a bank to correct }
+topics:
+  - { name: Customers and accounts, words: [account opening, new accounts, deposits, application, abandoned, members] }
+  - { name: Branches and service, words: [branch, contact center, call volume, wait time, teller] }
+  - { name: Systems, words: [core system, core conversion, legacy, single platform, applications, cybersecurity] }
+  - { name: Financial result, words: [efficiency ratio, net interest margin, net income, expenses, cost savings] }
+  - { name: Risk and control, words: [examiner, consent order, model risk, vendor risk, governance] }
+  - { name: Growth, words: [merger, acquisition, acquire, new branch, expansion] }
+  - { name: Artificial intelligence, words: [artificial intelligence, AI tools, algorithm, automation, chatbot] }
+events:
+  - name: Merger or acquisition
+    words: [merger, acquire, acquisition, combined bank]
+    personaIds: [bank-cio, bank-coo, bank-cfo]
+    departments: [Information technology, Operations, Finance]
+    lastsDays: 240
+  - name: New leader
+    words: [appointed, named, joins as, will succeed]
+    personaIds: [bank-cio, bank-coo, bank-cfo, bank-risk]
+    departments: [Operations]
+    lastsDays: 120
+  - name: New service or branch
+    words: [launch, will open, opens, opened, pilot, expand]
+    personaIds: [bank-retail, bank-digital, bank-service]
+    departments: [Retail banking, Digital banking]
+    lastsDays: 180
+  - name: Order from an examiner
+    words: [consent order, enforcement action, matter requiring attention]
+    personaIds: [bank-risk, bank-coo]
+    departments: [Risk]
+    lastsDays: 240
+personas:
+  - id: bank-coo
+    name: Chief operating officer
+    kind: Operations
+    buyingRole: decides
+    responsibilities: Runs payments, loan and deposit operations, and large changes across the bank.
+    measures: [Efficiency ratio, Processing errors, Project delivery]
+    problems:
+      - Work moves between departments on paper and in email
+      - Projects compete for the same few people
+    titles: [chief operating officer, vice president operations, director operations]
+  - id: bank-cfo
+    name: Chief financial officer
+    kind: Finance
+    buyingRole: decides
+    responsibilities: Owns financial results, funding cost and spending.
+    measures: [Net interest margin, Efficiency ratio, Cost of deposits]
+    problems:
+      - Technology contracts renew before anyone reviews them
+      - Savings from a merger arrive later than the plan says
+    titles: [chief financial officer, vice president finance]
+  - id: bank-cio
+    name: Chief information officer
+    kind: Technology
+    buyingRole: decides
+    responsibilities: Runs the core system, security, data and technology vendors.
+    measures: [System availability, Cost of technology, Number of vendors, Open audit findings]
+    problems:
+      - The core vendor controls what can change and when
+      - Business teams buy their own tools
+    titles: [chief information officer, chief technology officer, vice president information technology]
+  - id: bank-retail
+    name: Head of retail banking
+    kind: Front line
+    buyingRole: decides
+    responsibilities: Runs branches, consumer products and local sales.
+    measures: [New accounts, Deposit growth, Branch cost, Accounts for each customer]
+    problems:
+      - Branch staff do routine work and have little time for advice
+      - Rates bring new customers, but many leave when the rate ends
+    titles: [head retail banking, vice president retail banking, chief retail officer, chief banking officer]
+  - id: bank-service
+    name: Contact center leader
+    kind: Customer access
+    buyingRole: influences
+    responsibilities: Runs phone, chat and email service for customers.
+    measures: [Wait time, Calls abandoned, Problems solved on the first call]
+    problems:
+      - Simple questions fill the lines, and difficult ones wait
+      - Staff use several screens to answer one question
+    titles: [director contact center, vice president contact center, vice president customer experience, director member services]
+  - id: bank-digital
+    name: Digital banking leader
+    kind: Digital tools
+    buyingRole: influences
+    responsibilities: Owns the app, the website and online account opening.
+    measures: [Applications completed, App rating, Share of customers who are active online]
+    problems:
+      - Many people start an online application and stop at the identity check
+      - Each new feature depends on a vendor's calendar
+    titles: [chief digital officer, vice president digital banking, director digital banking]
+  - id: bank-risk
+    name: Risk and compliance leader
+    kind: Risk and compliance
+    buyingRole: can block
+    responsibilities: Reviews vendors, models and new products, and answers to examiners.
+    measures: [Open examiner findings, Time to review a vendor, Late reviews]
+    problems:
+      - Vendors add AI features to products that were already approved
+      - Reviews take months because the same questions are asked by three teams
+    titles: [chief risk officer, chief compliance officer, vice president compliance, vice president risk]
