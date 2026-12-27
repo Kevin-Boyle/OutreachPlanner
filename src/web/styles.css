@@ -330,6 +330,48 @@ input[type="radio"] { width: 16px; height: 16px; accent-color: var(--deep); }
 .compare-roles thead small { display: block; font-weight: 400; }
 .compare-roles td a { font-weight: 500; }
 .compare-roles .points { margin-top: 0; }
+.ask { display: flex; gap: 10px; margin-bottom: 26px; max-width: 760px; }
+.ask input { flex: 1; min-width: 0; font-size: 17px; padding: 10px 14px; }
+.unknown { max-width: 760px; margin-bottom: 26px; }
+.cards.wide { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+.choice { display: grid; gap: 6px; align-content: start; text-align: left; }
+.choice b { font-size: 16px; }
+.choice span { color: var(--soft); }
+.chips { margin-top: 12px; }
+.buyers { display: grid; gap: 14px; margin-top: 12px; }
+.buyer, .missing { display: grid; gap: 14px; justify-items: start; }
+.missing { gap: 12px; }
+.missing > *, .buyer > * { width: 100%; }
+.buyer h3, .candidate h4 { font-size: 17px; }
+.buyer h3 small, .candidate h4 small { font-weight: 400; margin-left: 6px; }
+.missing details .form, .missing details form { margin-top: 12px; }
+.titles { display: flex; flex-wrap: wrap; gap: 5px 6px; align-items: baseline; }
+.titles span { font-size: 13px; background: var(--deep-soft); color: var(--deep); border-radius: 5px; padding: 1px 8px; }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 16px 28px; }
+.three h4 { font-size: 13px; font-weight: 500; color: var(--soft); }
+.stack.tight { gap: 12px; }
+.candidate { border-top: 1px solid var(--line); padding: 12px 0 14px; display: grid; gap: 8px; }
+.candidate .three { margin-top: 10px; }
+.candidate h4 { margin: 0; }
+.import .suggest { margin-top: 6px; padding: 4px 10px; font-size: 14px; }
+.missing section > h3 { margin: 14px 0 8px; font-size: 14px; color: var(--soft); }
+form.wide { max-width: 860px; margin-bottom: 24px; }
+.draft { gap: 18px; }
+.draft > section { width: 100%; }
+.proposed { margin: 8px 0 12px; border-top: 1px solid var(--line); }
+.proposed li { border-bottom: 1px solid var(--line); }
+.proposed label { display: flex; gap: 12px; padding: 10px 0; align-items: start; }
+.proposed input { margin-top: 3px; flex: none; }
+.proposed small { display: block; }
+.source { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.from { font-size: 13px; border: 1px solid var(--line); background: var(--card); border-radius: 5px; padding: 0 8px; }
+.from.partner-tag { border-color: transparent; background: #fff3c4; color: #5e3b00; }
+.inside { margin-left: 22px; margin-top: -10px; }
+.group-name { font-size: 16px; }
+.plain-link { font-weight: 400; }
+.import select { max-width: 260px; }
+.import td:nth-child(3) small { margin-top: 3px; }
+.scroll + .check { margin-top: 14px; }
 .develop { align-self: start; display: grid; gap: 14px; align-content: start; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px; justify-items: start; }
 .develop > .between, .develop ol, .develop form { width: 100%; }
 .develop ol { display: grid; gap: 14px; }
@@ -363,6 +405,8 @@ input[type="radio"] { width: 16px; height: 16px; accent-color: var(--deep); }
   .offerings li { grid-template-columns: 16px minmax(0, 1fr); }
   .offerings li > small { grid-column: 2; text-align: left; }
   .matrix th:first-child { width: 96px; }
+  .ask, .pair { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .inside { margin-left: 12px; }
   .mode { margin: 0; }
   .campaign { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .roster { position: static; }

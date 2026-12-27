@@ -150,7 +150,7 @@ describe("a database from an earlier version", () => {
       if (kept.includes(o.id)) store.update("offerings", o.id, { practiceId: null, industryIds: [], kinds: [], ...(o.id === "systems-after-merger" ? { personaIds: ["cio", "cfo", "bank-cio", "bank-cfo", "bank-coo"] } : {}) });
       else store.remove("offerings", o.id);
     }
-    for (const p of store.all("practices")) store.remove("practices", p.id);
+    for (const p of store.all("practices").reverse()) store.remove("practices", p.id);
     store.sql.exec("delete from settings where key = 'note:catalog'");
     store.insert("offerings", { ...store.get("offerings", "nursing-time"), id: "mine", name: "My offering", personaIds: ["cno"] });
     store.update("offerings", "ai-oversight", { personaIds: ["cio"], problem: "My own words" });
@@ -162,7 +162,7 @@ describe("a database from an earlier version", () => {
     loadPacks(store);
     upgradeCatalog(store);
     expect(store.get("offerings", "mine")).toMatchObject({ name: "My offering", practiceId: null, industryIds: ["healthcare-providers"] });
-    expect(store.get("offerings", "ai-oversight")).toMatchObject({ problem: "My own words", practiceId: "data-ai", industryIds: ["healthcare-providers"], personaIds: ["cio"], kinds: [] });
+    expect(store.get("offerings", "ai-oversight")).toMatchObject({ problem: "My own words", practiceId: "ai", industryIds: ["healthcare-providers"], personaIds: ["cio"], kinds: [] });
     expect(store.get("offerings", "systems-after-merger")).toMatchObject({ industryIds: [], kinds: ["Technology", "Finance"] });
     expect(store.all("contacts")).toEqual(expect.arrayContaining(before.contacts));
     expect(store.all("messages")).toEqual(before.messages);

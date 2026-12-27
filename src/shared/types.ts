@@ -33,6 +33,9 @@ export interface Industry {
   events: { name: string; words: string[]; personaIds: string[]; departments: string[]; lastsDays: number }[];
 }
 
+/** Who wrote a persona first: a starter set, the common roles, Claude, an answer that you pasted from a chat, or you. */
+export type Origin = "starter" | "common" | "claude" | "chat" | "you";
+
 export interface Persona {
   id: string;
   industryId: string;
@@ -51,6 +54,9 @@ export interface Persona {
   titles: string[];
   /** What you know that is not in the other fields. */
   notes: string;
+  origin: Origin;
+  /** The day when a person last said that this persona is right, or changed it. Null means that nobody checked it. */
+  reviewedOn: string | null;
   editedOn: string | null;
   /** An archived persona stays in old results, but nothing new uses it. */
   archived: boolean;
@@ -59,6 +65,8 @@ export interface Persona {
 /** A group of offerings that one team delivers. */
 export interface Practice {
   id: string;
+  /** The wider practice area that contains this one. There are at most two levels. */
+  parentId: string | null;
   name: string;
   summary: string;
 }
@@ -104,6 +112,60 @@ export interface Offering {
   size: string;
   poorFit: string[];
   archived: boolean;
+}
+
+/** A first draft of an offering, made from one sentence. */
+export interface Proposal {
+  name: string;
+  problem: string;
+  practiceId: string | null;
+  partnerId: string | null;
+  buyers: { personaId: string; why: string }[];
+  signs: string[];
+  keywords: string[];
+  poorFit: string[];
+  useful: string;
+  question: string;
+  /** What saved research says about companies with this need. */
+  needs: { companyId: string; company: string; text: string }[];
+}
+
+/** Personas that an industry does not have yet. Nothing is saved until the person keeps one. */
+export type Candidate = PersonaDraft & { origin: Origin };
+export interface Missing {
+  personas: Candidate[];
+}
+
+/** One person from a CSV file, before anything is saved. */
+export interface ImportRow {
+  row: number;
+  name: string;
+  title: string;
+  company: string;
+  companyId: string | null;
+  email: string;
+  linkedin: string;
+  location: string;
+  optedOut: boolean;
+  personaId: string | null;
+  /** How the persona was found. "title" means that the persona lists this title. */
+  how: "title" | "close" | "claude" | "you" | "none";
+  /** If no persona has the title, a persona that the industry could add for it. */
+  suggested?: Candidate | null;
+}
+export interface ImportPreview {
+  rows: ImportRow[];
+  newCompanies: { name: string; people: number; industryId: string | null }[];
+  skipped: { row: number; reason: string }[];
+  matches: (Pick<Match, "companyId" | "personaId" | "problem" | "fit" | "status"> & { offeringId: string })[];
+  /** The companies that have research. */
+  researched: string[];
+}
+export interface ImportInput {
+  rows: ImportRow[];
+  newCompanies: { name: string; industryId: string }[];
+  /** Adds each corrected title to its persona. */
+  remember: boolean;
 }
 
 export type Subject = "industry" | "persona" | "offering";

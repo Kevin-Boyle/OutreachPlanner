@@ -1,0 +1,227 @@
+# Roles that most industries have. The app uses them when it has no starter set for an industry and Claude is off.
+# They say nothing about one industry, so a person must make them specific.
+personas:
+  - id: common-ceo
+    name: Executive leader
+    kind: Leadership
+    buyingRole: decides
+    responsibilities: Sets direction, chooses leaders and answers to the owners or the board.
+    measures: [Growth, Profit, Progress on the plan]
+    problems:
+      - The plan is clear at the top and unclear two levels below
+      - Too many projects have the highest priority
+    challenges:
+      - Bad news arrives late
+      - Each leader protects a budget
+    opportunities:
+      - Reduce the list of projects to the ones with an owner and a date
+      - Show progress on one page
+    titles: [chief executive officer, ceo, president, managing director, owner, executive director, founder]
+  - id: common-ops
+    name: Operations leader
+    kind: Operations
+    buyingRole: decides
+    responsibilities: Runs the daily work. Owns cost, speed and quality.
+    measures: [Cost for each unit of work, Work finished on time, Errors]
+    problems:
+      - The same mistake returns because nobody fixed the cause
+      - Work waits between teams, and nobody sees how long
+    challenges:
+      - Daily problems leave no time to improve
+      - Several departments share one process
+    opportunities:
+      - Measure the waiting time between teams
+      - Fix the most common cause of repeated work
+    titles: [chief operating officer, vice president operations, head of operations, director operations, general manager]
+  - id: common-cfo
+    name: Finance leader
+    kind: Finance
+    buyingRole: decides
+    responsibilities: Owns results, cash and investment.
+    measures: [Profit, Cash, Forecast against result]
+    problems:
+      - Each department reports different numbers for the same month
+      - The forecast changes late in the quarter
+    challenges:
+      - Data comes from several systems
+      - Savings are promised and then not checked
+    opportunities:
+      - Agree on one definition for the ten most important numbers
+      - Check each promised saving after six months
+    titles: [chief financial officer, vice president finance, finance director, controller, director finance]
+  - id: common-cio
+    name: IT leader
+    kind: Technology
+    buyingRole: decides
+    responsibilities: Runs systems, data, security and technology spending.
+    measures: [System availability, Technology cost, Project delivery]
+    problems:
+      - Old systems use most of the budget
+      - Departments buy tools without telling the technology team
+    challenges:
+      - Nobody wants to stop using a familiar system
+      - The demand is larger than the team
+    opportunities:
+      - List what can be switched off
+      - Give departments one short way to ask for a new tool
+    titles: [chief information officer, chief technology officer, chief digital officer, vice president information technology, director information technology, head of technology, it director, it manager]
+  - id: common-people
+    name: HR leader
+    kind: People
+    buyingRole: influences
+    responsibilities: Hires, develops and keeps the staff.
+    measures: [Open jobs, People who leave in the first year, Days to hire]
+    problems:
+      - New people leave in the first year
+      - Managers get little help with difficult conversations
+    challenges:
+      - Pay is set by the market and the budget
+      - Managers have different standards
+    opportunities:
+      - Ask why people left in their first year, and fix one cause
+      - Give new managers support in the first three months
+    titles: [chief human resources officer, chief people officer, vice president human resources, director human resources, head of people, hr director, human resources manager]
+  - id: common-service
+    name: Customer service leader
+    kind: Customer access
+    buyingRole: influences
+    responsibilities: Runs the teams that answer customers.
+    measures: [Time to answer, Questions solved the first time, Customer score]
+    problems:
+      - Customers contact the company more than once about the same question
+      - Staff search several screens for an answer
+    challenges:
+      - Other departments cause many of the calls
+      - New staff need months to learn
+    opportunities:
+      - Find the five questions that cause the most contacts
+      - Remove the cause of one of them each quarter
+    titles: [chief customer officer, vice president customer service, director customer service, vice president customer experience, director contact center, head of customer service, customer service manager]
+  - id: common-risk
+    name: Compliance and risk leader
+    kind: Risk and compliance
+    buyingRole: can block
+    responsibilities: Reviews contracts, data use and new technology for risk.
+    measures: [Open findings, Days to review a request, Incidents]
+    problems:
+      - Requests arrive when the project is almost finished
+      - Nobody has a complete list of suppliers or tools
+    challenges:
+      - The team is small
+      - Rules change, and the documents do not
+    opportunities:
+      - Sort requests by risk, so that simple ones move quickly
+      - Ask three questions at the start of each project
+    titles: [chief compliance officer, chief risk officer, general counsel, vice president compliance, director compliance, chief information security officer, chief privacy officer]
+  - id: common-procurement
+    name: Procurement leader
+    kind: Buying
+    buyingRole: can block
+    responsibilities: Buys services and goods, and agrees on contracts with suppliers.
+    measures: [Savings, Days to sign a contract, Suppliers]
+    problems:
+      - Departments choose a supplier before procurement knows about it
+      - Contracts renew because nobody watched the date
+    challenges:
+      - Users of a contract and its buyer have different goals
+      - Contract data is in many places
+    opportunities:
+      - List the contracts that renew in the next twelve months
+      - Agree on a short process for small purchases
+    titles: [chief procurement officer, vice president procurement, head of procurement, director procurement, director sourcing, director purchasing, category manager]
+  - id: common-data
+    name: Data and AI leader
+    kind: Data and AI
+    buyingRole: influences
+    responsibilities: Owns data, reports and the use of AI.
+    measures: [Use of reports, Quality of key data, AI projects in daily use]
+    problems:
+      - Many AI pilots start, and few reach daily work
+      - Teams argue about whose number is correct
+    challenges:
+      - Nobody in the business owns the data
+      - The team gets more requests than it can answer
+    opportunities:
+      - Choose two AI uses with an owner in the business
+      - Agree on definitions for the most used numbers
+    titles: [chief data officer, chief ai officer, chief analytics officer, vice president data, vice president analytics, head of data, head of ai, director analytics, director data, data science manager]
+  - id: common-strategy
+    name: Strategy and change leader
+    kind: Strategy
+    buyingRole: influences
+    responsibilities: Turns the plan into projects, and follows them.
+    measures: [Projects finished, Benefits reached, Decisions made on time]
+    problems:
+      - Projects report green until the month when they fail
+      - Too many programs need the same people
+    challenges:
+      - This role has influence but often no budget
+      - Department leaders see the projects as extra work
+    opportunities:
+      - Stop the projects that nobody would start again today
+      - Show which people are in too many projects
+    titles: [chief strategy officer, chief transformation officer, vice president strategy, vice president transformation, head of strategy, director strategy, director transformation, director project management, chief of staff]
+  - id: common-security
+    name: Security leader
+    kind: Security
+    buyingRole: can block
+    responsibilities: Protects systems and data, and reviews suppliers.
+    measures: [Open findings, Time to detect an incident, Staff who report false email]
+    problems:
+      - Supplier reviews take weeks and delay projects
+      - Old systems cannot get updates
+    challenges:
+      - A safe choice can make daily work slower
+      - Skilled security staff are hard to find
+    opportunities:
+      - Sort suppliers by the data that they hold
+      - Plan protection for systems that must stay old
+    titles: [chief information security officer, vice president security, head of security, director security, director cybersecurity, security manager]
+  - id: common-marketing
+    name: Marketing leader
+    kind: Marketing
+    buyingRole: influences
+    responsibilities: Owns the brand, campaigns and demand.
+    measures: [New enquiries, Cost of each enquiry, Known brand]
+    problems:
+      - Sales does not use the enquiries that marketing sends
+      - Reports count clicks and not revenue
+    challenges:
+      - Customer data is in separate tools
+      - The budget is cut first
+    opportunities:
+      - Agree with sales on what a good enquiry is
+      - Follow ten customers from first contact to purchase
+    titles: [chief marketing officer, vice president marketing, head of marketing, director marketing, director communications, director brand]
+  - id: common-sales
+    name: Sales leader
+    kind: Client accounts
+    buyingRole: decides
+    responsibilities: Owns revenue and the sales team.
+    measures: [Revenue against target, Offers that become contracts, Forecast accuracy]
+    problems:
+      - Sellers spend much of the week on records and offers
+      - The forecast depends on opinion
+    challenges:
+      - Good sellers do not like new process
+      - Marketing, sales and service hold different customer records
+    opportunities:
+      - Remove fields from the customer record that nobody uses
+      - Write down what the best sellers do
+    titles: [chief revenue officer, chief commercial officer, chief growth officer, vice president sales, vice president business development, head of sales, director sales, sales manager]
+  - id: common-facilities
+    name: Facilities and property leader
+    kind: Property
+    buyingRole: decides
+    responsibilities: Runs buildings, space, energy and maintenance.
+    measures: [Cost for each square foot, Space in use, Energy use]
+    problems:
+      - Offices are half empty, but the leases continue
+      - Repairs happen after equipment fails
+    challenges:
+      - Departments do not want to give up space
+      - Repairs are easy to delay in the budget
+    opportunities:
+      - Measure the space that people use for a month
+      - Rank repairs by what a failure would stop
+    titles: [vice president facilities, vice president real estate, head of facilities, director facilities, director real estate, facilities manager]

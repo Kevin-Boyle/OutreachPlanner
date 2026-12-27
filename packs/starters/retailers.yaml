@@ -1,0 +1,117 @@
+# A starter set. The app adds it only when a person chooses this industry in Personas.
+# It was written from general knowledge. No expert in this industry has checked it.
+id: retailers
+parentId: null
+name: Retailers
+aliases: [retail, retailer, stores, grocery, grocer, grocers, e-commerce, ecommerce]
+summary: Companies that sell goods to people in stores and online. Margins are small, so stock, labor and returns decide the result.
+pressures:
+  - Shoppers compare prices on their phones in the store
+  - Labor and rent cost more each year
+  - Online orders and returns cost more to handle than store sales
+  - Theft and lost stock reduce a small margin
+departments: [Stores, Merchandising, Supply chain, Online, Marketing, Information technology, Finance]
+vocabulary: []
+topics:
+  - { name: Stores, words: [store closures, new stores, same-store sales, comparable sales] }
+  - { name: Stock, words: [inventory, markdown, out of stock, supply chain] }
+  - { name: Online, words: [digital sales, e-commerce, pickup, returns] }
+  - { name: Labor, words: [associates, turnover, wages] }
+events: []
+personas:
+  - id: retail-stores
+    name: Stores leader
+    kind: Front line
+    buyingRole: decides
+    responsibilities: Runs the stores, their managers and the staff hours.
+    measures: [Sales for each labor hour, Staff turnover, Lost stock, Shopper score]
+    problems:
+      - Head office sends more tasks than the staff hours allow
+      - New staff leave before they are fully trained
+    challenges:
+      - Store hours are set from last year's sales
+      - Each department sends its own tasks to the stores
+    opportunities:
+      - Count the hours behind each task from head office, then remove some
+      - Give new staff a clear first month
+    titles: [chief stores officer, vice president stores, head of stores, vice president store operations, senior vice president retail, district manager, regional manager, director stores]
+  - id: retail-merch
+    name: Merchandising leader
+    kind: Client accounts
+    buyingRole: decides
+    responsibilities: Chooses what to sell, how much to buy and at what price.
+    measures: [Gross margin, Stock turn, Markdowns]
+    problems:
+      - Slow items fill the shelves while fast items are missing
+      - Buyers decide with spreadsheets that are a week old
+    challenges:
+      - Suppliers need orders months before the season
+      - Each buyer protects a category
+    opportunities:
+      - Show buyers the lost sales from missing items
+      - Set rules for early, small markdowns
+    titles: [chief merchandising officer, vice president merchandising, chief merchant, head of buying, director merchandising]
+  - id: retail-supply
+    name: Supply chain leader
+    kind: Operations
+    buyingRole: decides
+    responsibilities: Moves goods from suppliers to stores and homes.
+    measures: [Orders on time, Cost for each order, Stock accuracy]
+    problems:
+      - The system says that an item is in the store, but nobody can find it
+      - Returns wait for weeks before they can be sold again
+    challenges:
+      - Stores and online orders use the same stock
+      - A change in one warehouse affects many stores
+    opportunities:
+      - Find why the stock count is wrong in ten stores
+      - Decide on the first day if a return can be sold again
+    titles: [chief supply chain officer, vice president supply chain, vice president logistics, chief operating officer, director supply chain, director logistics]
+  - id: retail-digital
+    name: Online leader
+    kind: Digital tools
+    buyingRole: influences
+    responsibilities: Owns the website, the app and online orders.
+    measures: [Online sales, Visits that become orders, Cost of a new customer]
+    problems:
+      - Shoppers fill a cart and leave at the delivery price
+      - The site search does not find items that are in stock
+    challenges:
+      - Product data comes from many suppliers and is incomplete
+      - Stores do not always get credit for online sales
+    opportunities:
+      - Correct product data for the items that people search most
+      - Test delivery and pickup choices with a small group
+    titles: [chief digital officer, vice president e-commerce, head of digital, vice president digital, director e-commerce]
+  - id: retail-cio
+    name: IT leader
+    kind: Technology
+    buyingRole: decides
+    responsibilities: Runs store, stock, online and business systems.
+    measures: [System availability on peak days, Technology cost, Project delivery]
+    problems:
+      - Checkout systems are old and cannot fail in the busy season
+      - Store and online systems do not agree on price or stock
+    challenges:
+      - No change is allowed in the busiest months
+      - Old stores have weak networks
+    opportunities:
+      - Plan the year around the months when change is possible
+      - Make one source for price and stock
+    titles: [chief information officer, chief technology officer, vice president information technology, director information technology, head of information technology, director applications]
+  - id: retail-cfo
+    name: Finance leader
+    kind: Finance
+    buyingRole: decides
+    responsibilities: Owns profit, cash and decisions about stores.
+    measures: [Operating margin, Cash in stock, Sales in existing stores]
+    problems:
+      - Too much cash is in stock that sells slowly
+      - Online growth increases sales and reduces profit
+    challenges:
+      - The cost of one order is shared across many departments
+      - Leases make it slow to close a store
+    opportunities:
+      - Show the profit of each order, with delivery and returns included
+      - Review the stores with the lowest profit each year
+    titles: [chief financial officer, vice president finance, controller, director finance, director financial planning]

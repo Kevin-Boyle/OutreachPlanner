@@ -1,6 +1,7 @@
 id: healthcare-payers
 parentId: healthcare-life-sciences
 name: Healthcare payers
+aliases: [payer, payers, payor, health plan, health plans, health insurer, health insurers, health insurance]
 summary: >-
   Health insurers and health plans. They collect premiums from employers, public programs and
   members, and pay providers for care. Public insurers file a 10-K, and all of them file financial
@@ -49,7 +50,7 @@ events:
     lastsDays: 240
 personas:
   - id: payer-medical
-    name: Chief medical officer
+    name: Medical and clinical leader
     kind: Front line
     buyingRole: decides
     responsibilities: Owns medical policy, prior authorization and the quality of care that members receive.
@@ -63,9 +64,9 @@ personas:
     opportunities:
       - Find the services where review changes almost no decisions
       - Agree with large provider groups on what a complete request contains
-    titles: [chief medical officer, vice president clinical operations, vice president utilization management, vice president medical affairs]
+    titles: [chief medical officer, vice president clinical operations, vice president utilization management, vice president medical affairs, medical director, director utilization management, director clinical operations]
   - id: payer-cio
-    name: Chief information officer
+    name: IT leader
     kind: Technology
     buyingRole: decides
     responsibilities: Runs claims, enrollment and data systems, security and technology vendors.
@@ -79,7 +80,7 @@ personas:
     opportunities:
       - Decide which claims system to keep before the next renewal
       - Write down the contract rules before a move
-    titles: [chief information officer, chief technology officer, vice president information technology]
+    titles: [chief information officer, chief technology officer, vice president information technology, director information technology, head of information technology, director applications]
   - id: payer-member
     name: Member services leader
     kind: Customer access
@@ -97,7 +98,7 @@ personas:
       - Give staff one view of the claim, the benefit and the last contact
     titles: [vice president member services, vice president member experience, director member services, vice president customer service]
   - id: payer-operations
-    name: Chief operating officer
+    name: Claims and operations leader
     kind: Operations
     buyingRole: decides
     responsibilities: Runs claims, enrollment and provider data.
@@ -111,9 +112,9 @@ personas:
     opportunities:
       - Remove the causes of the ten most frequent claim exceptions
       - Give one team the ownership of provider data
-    titles: [chief operating officer, vice president claims operations, vice president operations, vice president provider operations]
+    titles: [chief operating officer, vice president claims operations, vice president operations, vice president provider operations, director claims, director operations]
   - id: payer-cfo
-    name: Chief financial officer
+    name: Finance and actuarial leader
     kind: Finance
     buyingRole: decides
     responsibilities: Owns results, premium forecasts and the reserves for claims that have not arrived.
@@ -127,7 +128,7 @@ personas:
     opportunities:
       - Bring early signs of cost into the monthly forecast
       - Connect quality work to the income that depends on it
-    titles: [chief financial officer, chief actuary, vice president finance]
+    titles: [chief financial officer, chief actuary, vice president finance, controller, director finance, director financial planning, director actuarial]
   - id: payer-digital
     name: Digital and data leader
     kind: Digital tools

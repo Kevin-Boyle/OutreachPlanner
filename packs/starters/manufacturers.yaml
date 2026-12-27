@@ -1,0 +1,117 @@
+# A starter set. The app adds it only when a person chooses this industry in Personas.
+# It was written from general knowledge. No expert in this industry has checked it.
+id: manufacturers
+parentId: null
+name: Manufacturers
+aliases: [manufacturing, manufacturer, industrial, factory, factories, plants]
+summary: Companies that make machines, parts and materials for other companies. Large orders, old equipment and skilled labor decide how well they deliver.
+pressures:
+  - Skilled workers retire, and few young people replace them
+  - Customers want shorter delivery times and exact dates
+  - Material and energy prices change quickly
+  - Tariffs and supplier problems change where goods are made
+departments: [Plants, Engineering, Supply chain, Quality, Sales and service, Information technology, Finance]
+vocabulary: []
+topics:
+  - { name: Plants, words: [new plant, plant closure, capacity, automation, downtime] }
+  - { name: Supply, words: [supplier, lead times, backlog, tariffs] }
+  - { name: Workforce, words: [skilled labor, union, shift, safety] }
+  - { name: Digital, words: [sensors, artificial intelligence, resource planning system] }
+events: []
+personas:
+  - id: mfg-ops
+    name: Operations leader
+    kind: Operations
+    buyingRole: decides
+    responsibilities: Runs the plants. Owns output, cost, safety and delivery.
+    measures: [Orders shipped on time, Equipment use, Scrap, Injuries]
+    problems:
+      - Machines stop without warning, and the schedule for the week changes
+      - Each plant works in a different way, so a good idea stays in one place
+    challenges:
+      - Production targets leave no time to stop and improve
+      - Plant managers trust their own methods
+    opportunities:
+      - Start with the one machine that stops the most orders
+      - Copy one good practice to a second plant, and measure it
+    titles: [chief operating officer, vice president operations, vice president manufacturing, head of operations, director operations]
+  - id: mfg-plant
+    name: Plant leader
+    kind: Front line
+    buyingRole: influences
+    responsibilities: Runs one plant with its shifts, equipment and people.
+    measures: [Output for each shift, Unplanned stops, Overtime, Quality returns]
+    problems:
+      - Experienced workers leave with knowledge that nobody wrote down
+      - Supervisors spend the shift on reports and not on the floor
+    challenges:
+      - Head office asks for new systems, but gives no extra people
+      - A test on a line reduces output for that day
+    opportunities:
+      - Record the methods of workers who will soon retire
+      - Remove shift reports that nobody reads
+    titles: [plant manager, site manager, director manufacturing, general manager plant, production manager]
+  - id: mfg-supply
+    name: Supply chain and buying leader
+    kind: Client accounts
+    buyingRole: decides
+    responsibilities: Buys materials, plans production and promises delivery dates.
+    measures: [Delivery on the promised date, Stock levels, Material cost]
+    problems:
+      - One late part stops a finished machine
+      - Sales promises dates before planning has checked them
+    challenges:
+      - Small suppliers cannot share accurate dates
+      - Forecasts from customers change each month
+    opportunities:
+      - Rank parts by the orders they can stop
+      - Give sales a date that planning has already checked
+    titles: [chief supply chain officer, vice president supply chain, chief procurement officer, director supply chain, vice president procurement, director procurement, purchasing manager]
+  - id: mfg-cio
+    name: IT leader
+    kind: Technology
+    buyingRole: decides
+    responsibilities: Runs business systems and connects them with the plants.
+    measures: [System availability, Project delivery, Security incidents]
+    problems:
+      - Plants from past acquisitions use different business systems
+      - Old machines connect to the network without protection
+    challenges:
+      - A plant cannot stop for a system change
+      - Plant engineers and IT staff have different owners and goals
+    opportunities:
+      - Decide which data the plants must share, before choosing one system
+      - List each connected machine and its owner
+    titles: [chief information officer, chief digital officer, vice president information technology, chief technology officer, director information technology, head of information technology, director applications]
+  - id: mfg-service
+    name: Service and parts leader
+    kind: Customer access
+    buyingRole: influences
+    responsibilities: Supports the machines that customers already own.
+    measures: [Repairs finished on the first visit, Parts revenue, Days to answer]
+    problems:
+      - Technicians arrive without the correct part
+      - Customers buy parts from others because the answer takes days
+    challenges:
+      - Records of older machines are incomplete
+      - Service data stays in the reports of each technician
+    opportunities:
+      - Collect the correct machine data on the first call
+      - Answer the most common parts questions on the same day
+    titles: [vice president service, head of aftermarket, director customer service, vice president aftermarket, service manager]
+  - id: mfg-cfo
+    name: Finance leader
+    kind: Finance
+    buyingRole: decides
+    responsibilities: Owns margin, cash and investment in plants.
+    measures: [Operating margin, Cash in stock, Return on new equipment]
+    problems:
+      - Product cost is wrong because it uses old numbers
+      - Many small investments have no check after approval
+    challenges:
+      - Prices to customers are fixed for a year, but costs are not
+      - Each plant counts cost in its own way
+    opportunities:
+      - Correct the cost of the ten largest products
+      - Check the result of each investment after a year
+    titles: [chief financial officer, vice president finance, controller, director finance, director financial planning]

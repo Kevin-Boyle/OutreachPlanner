@@ -1,6 +1,7 @@
 id: pharmacy-benefit-managers
 parentId: healthcare-life-sciences
 name: Pharmacy benefit managers
+aliases: [pbm, pbms, pharmacy benefit, pharmacy benefits]
 summary: >-
   Companies that run prescription benefits for health plans and employers. They keep the list of
   covered drugs, negotiate rebates with manufacturers, pay pharmacies and often own a mail or
@@ -48,7 +49,7 @@ events:
     lastsDays: 120
 personas:
   - id: pbm-clinical
-    name: Chief pharmacy officer
+    name: Clinical pharmacy leader
     kind: Front line
     buyingRole: decides
     responsibilities: Owns the list of covered drugs, clinical rules and prior authorization for drugs.
@@ -62,9 +63,9 @@ personas:
     opportunities:
       - Set a standard review for new specialty drugs
       - Tell prescribers about a change before the patient is at the pharmacy
-    titles: [chief pharmacy officer, chief clinical officer, vice president clinical pharmacy, vice president formulary]
+    titles: [chief pharmacy officer, chief clinical officer, vice president clinical pharmacy, vice president formulary, director clinical pharmacy, director formulary]
   - id: pbm-cio
-    name: Chief information officer
+    name: IT leader
     kind: Technology
     buyingRole: decides
     responsibilities: Runs the claims system that answers pharmacies in seconds, and the data that clients receive.
@@ -78,7 +79,7 @@ personas:
     opportunities:
       - Reduce special rules to a set of standard options
       - Test client setup automatically before the start date
-    titles: [chief information officer, chief technology officer, vice president information technology]
+    titles: [chief information officer, chief technology officer, vice president information technology, director information technology, head of information technology, director applications]
   - id: pbm-member
     name: Member and pharmacy services leader
     kind: Customer access
@@ -112,7 +113,7 @@ personas:
       - Group payment disputes by cause and correct the cause
     titles: [chief operating officer, vice president operations, vice president network, vice president implementation]
   - id: pbm-cfo
-    name: Chief financial officer
+    name: Finance leader
     kind: Finance
     buyingRole: decides
     responsibilities: Owns results, rebate income and guarantees to clients.
@@ -126,7 +127,7 @@ personas:
     opportunities:
       - Compare each guarantee with actual results each month
       - Model income under full disclosure before a client asks for it
-    titles: [chief financial officer, vice president finance, vice president rebate operations, vice president trade relations]
+    titles: [chief financial officer, vice president finance, vice president rebate operations, vice president trade relations, controller, director finance, director financial planning]
   - id: pbm-compliance
     name: Compliance and regulatory leader
     kind: Risk and compliance

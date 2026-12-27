@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { lessonsFrom } from "../src/server/analysis.ts";
 import { createApi } from "../src/server/api.ts";
-import { importContacts } from "../src/server/csv.ts";
+import { previewImport } from "../src/server/csv.ts";
 import { addDays, today } from "../src/server/dates.ts";
 import { buildReport } from "../src/server/report.ts";
 import { loadHistory, loadPacks } from "../src/server/seed.ts";
@@ -26,11 +26,11 @@ describe("places", () => {
   it("gives each state its own square", () => {
     expect(new Set(Object.values(STATES).map(([, column, row]) => `${column}/${row}`)).size).toBe(51);
   });
-  it("reads a location, or a city and a state, from a CSV file", () => {
+  it("reads a location, or a city and a state, from a CSV file", async () => {
     const { workflow, store } = sample();
-    importContacts(workflow, "Name,Title,City,State\nAda Quill,COO,Port Merrow,Washington", "harbor-valley");
-    importContacts(workflow, "Name,Title,Location\nBo Quill,CFO,\"Reno, Nevada\"", "harbor-valley");
-    expect(["Ada Quill", "Bo Quill"].map((name) => store.all("contacts", { name })[0]!.location)).toEqual(["Port Merrow, WA", "Reno, NV"]);
+    const placeIn = async (csv: string) => (await previewImport(store, workflow.engine, csv, { companyId: "harbor-valley" })).rows[0]!.location;
+    expect(await placeIn("Name,Title,City,State\nAda Quill,COO,Port Merrow,Washington")).toBe("Port Merrow, WA");
+    expect(await placeIn("Name,Title,Location\nBo Quill,CFO,\"Reno, Nevada\"")).toBe("Reno, NV");
   });
 });
 

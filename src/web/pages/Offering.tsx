@@ -1,45 +1,36 @@
 import { type ReactNode, useState } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router";
-import { isFor, kindsIn, personasOf, tree } from "../../shared/catalog.ts";
+import { Link, useParams } from "react-router";
+import { isFor, kindsIn, pathTo, personasOf, tree } from "../../shared/catalog.ts";
 import type * as T from "../../shared/types.ts";
 import { type Library, call, useData } from "../api.ts";
-import { Checks, Empty, Field, Lines, Page, Results, RolePicker, useAction, useReference, useWords } from "../ui.tsx";
+import { Checks, Empty, Field, Lines, Page, PracticeOptions, Results, RolePicker, useAction, useReference, useWords } from "../ui.tsx";
 import { Develop } from "./Develop.tsx";
-import { JointDialog, scopeText } from "./Offerings.tsx";
-
-const BLANK: Omit<T.Offering, "id"> = { practiceId: null, name: "", problem: "", industryIds: [], kinds: [], personaIds: [], signs: [], keywords: [], proof: [], useful: "", question: "", size: "", poorFit: [], archived: false };
+import { JointDialog, OfferingSource, scopeText } from "./Offerings.tsx";
 
 export function Offering() {
   const { id = "" } = useParams();
-  const [params] = useSearchParams();
   const { reference, reloadReference } = useReference();
   const words = useWords();
   const { busy, run } = useAction();
   const { data: library } = useData<Library>("/library");
   const [editing, setEditing] = useState(false);
   const [joining, setJoining] = useState<T.Joint | "new" | null>(null);
-  const navigate = useNavigate();
-  if (id === "new") {
-    const persona = reference.personas.find((p) => p.id === params.get("persona"));
-    const initial = { ...BLANK, practiceId: params.get("group"), problem: params.get("problem") ?? "", ...(persona ? { industryIds: [persona.industryId], personaIds: [persona.id] } : {}) };
-    return <Page title={`Add ${words.item}`}><OfferingForm initial={initial} onDone={(saved) => navigate(saved ? `/offerings/${saved}` : -1 as never)} /></Page>;
-  }
   const offering = reference.offerings.find((o) => o.id === id);
   if (!offering) return <Page title="Not found"><p><Link to="/offerings">See all {words.items}</Link></p></Page>;
   const personas = personasOf(offering, reference.personas, reference.industries);
-  const practice = reference.practices.find((p) => p.id === offering.practiceId);
+  const practices = pathTo(reference.practices, offering.practiceId ?? "");
   const joints = reference.joints.filter((j) => j.offeringId === id);
   const setArchived = (archived: boolean) => run("archive", async () => { await call("PATCH", `/offerings/${id}`, { archived }); await reloadReference(); return archived ? "Archived. Old results stay, but nothing new uses it." : "Restored."; });
   return (
     <Page
       title={offering.name}
-      lead={<><Link to={`/offerings${practice ? `?group=${practice.id}` : ""}`}>{practice?.name ?? `No ${words.group} yet`}</Link>. {scopeText(offering, reference)}.{offering.archived && <span className="tag">Archived</span>}</>}
+      lead={<>{practices.length ? practices.map((p, i) => <span key={p.id}>{i > 0 && ", "}<Link to={`/offerings?group=${p.id}`}>{p.name}</Link></span>) : `No ${words.group} yet`}. {scopeText(offering, reference)}.{offering.archived && <span className="tag">Archived</span>}</>}
       actions={!editing && <><button type="button" onClick={() => setEditing(true)}>Edit</button><button type="button" className="quiet" disabled={busy !== null} onClick={() => setArchived(!offering.archived)}>{offering.archived ? "Restore" : "Archive"}</button></>}
     >
       {editing ? <OfferingForm id={id} initial={offering} onDone={() => setEditing(false)} /> : (
         <div className="columns">
           <div className="stack">
-            <p className="big">{offering.problem}</p>
+            <div><p className="big">{offering.problem}</p><OfferingSource offering={offering} /></div>
             <section>
               <h2>Who it is for</h2>
               {personas.length === 0 && <Empty>No persona yet. Edit it, then choose kinds of role or single personas.</Empty>}
@@ -89,7 +80,7 @@ export function Fact({ title, items, empty = "Nothing yet.", action }: { title: 
   );
 }
 
-function OfferingForm({ id, initial, onDone }: { id?: string; initial: Omit<T.Offering, "id">; onDone: (id?: string) => void }) {
+function OfferingForm({ id, initial, onDone }: { id: string; initial: T.Offering; onDone: () => void }) {
   const { reference, reloadReference } = useReference();
   const words = useWords();
   const { busy, run } = useAction();
@@ -103,13 +94,13 @@ function OfferingForm({ id, initial, onDone }: { id?: string; initial: Omit<T.Of
   const save = () =>
     run("save", async () => {
       if (!isEvery && form.industryIds.length === 0) throw new Error("Choose at least one industry, or choose every industry.");
-      const { id: _, ...record } = form as T.Offering;
+      const { id: _, ...record } = form;
       // A persona outside the chosen industries has no effect, so it is not saved.
       const personaIds = form.personaIds.filter((x) => reference.personas.some((p) => p.id === x && inScope(p)));
       const body = { ...record, ...scope, personaIds };
-      const saved = await (id ? call<T.Offering>("PATCH", `/offerings/${id}`, body) : call<T.Offering>("POST", "/offerings", body));
+      await call("PATCH", `/offerings/${id}`, body);
       await reloadReference();
-      onDone(saved.id);
+      onDone();
       return "Saved.";
     });
   return (
@@ -119,11 +110,13 @@ function OfferingForm({ id, initial, onDone }: { id?: string; initial: Omit<T.Of
         <Field label={words.Group}>
           <select value={form.practiceId ?? ""} onChange={(e) => setForm({ ...form, practiceId: e.target.value || null })}>
             <option value="">None yet</option>
-            {reference.practices.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            <PracticeOptions />
           </select>
         </Field>
       </div>
       <Field label="Problem it solves"><textarea required rows={2} {...text("problem")} /></Field>
+      <details>
+      <summary>Who it is for</summary>
       <fieldset className="roles">
         <legend>Industries</legend>
         <div>
@@ -138,7 +131,10 @@ function OfferingForm({ id, initial, onDone }: { id?: string; initial: Omit<T.Of
         <RolePicker label="Personas" only={inScope} value={form.personaIds} onChange={(personaIds) => setForm({ ...form, personaIds })} />
       </details>
       <p className="muted">{covered.length ? `For ${covered.map((p) => `${p.name} (${reference.industries.find((i) => i.id === p.industryId)?.name})`).join(", ")}.` : "It is not for any persona yet."}</p>
+      </details>
       <Lines label="Proof" hint="One on each line. A draft can use only these results." {...lines("proof")} />
+      <details>
+      <summary>Signs, keywords and the first conversation</summary>
       <div className="pair">
         <Lines label="Signs of need" {...lines("signs")} />
         <Lines label="When it is a poor fit" {...lines("poorFit")} />
@@ -149,6 +145,7 @@ function OfferingForm({ id, initial, onDone }: { id?: string; initial: Omit<T.Of
         <Field label="Opening question"><input {...text("question")} /></Field>
         <Field label="Typical size" hint="Time or price"><input {...text("size")} /></Field>
       </div>
+      </details>
       <div className="row"><button className="primary" disabled={busy !== null}>Save</button><button type="button" onClick={() => onDone()}>Cancel</button></div>
     </form>
   );

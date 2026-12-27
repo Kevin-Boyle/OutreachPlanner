@@ -19,24 +19,43 @@ Open http://localhost:4100. The sample firm, companies and people load on the fi
 
 A good path through the sample:
 
-1. Open **Juniper Ridge Children's**. Its sources are saved, but nobody has researched it. Select **Research this company**.
-2. Read the proposed matches. Select a quote to see it in the source. Accept the match for the patient access leader. Look carefully at the one for the chief nursing officer: the keyword search proposes it because the report mentions nurse turnover, but the report says turnover is at its lowest ever. Reject it.
-3. Open **People**. Odalys Fennimore is now ready. Open **Details** to see how the score is made, and add them to a campaign.
-4. Review the four drafts. Add a sentence with a number that is not in any source, and see that approval is blocked.
-5. Approve the messages, and find them in **Calendar**.
-6. Open **Report** to see what worked in a year of invented results. Then choose one industry in the menu.
+1. Open **Personas**, write "I focus on healthcare providers", and select **Suggest personas** to see who is missing.
+2. Open **Juniper Ridge Children's**. Its sources are saved, but nobody has researched it. Select **Research this company**.
+3. Read the proposed matches. Select a quote to see it in the source. Accept the match for the patient access leader. Look carefully at the one for the chief nursing officer: the keyword search proposes it because the report mentions nurse turnover, but the report says turnover is at its lowest ever. Reject it.
+4. Open **People**. Odalys Fennimore is now ready. Open **Details** to see how the score is made, and add them to a campaign.
+5. Review the four drafts. Add a sentence with a number that is not in any source, and see that approval is blocked.
+6. Approve the messages, and find them in **Calendar**.
+7. Open **Report** to see what worked in a year of invented results. Then choose one industry in the menu.
 
-## Describe what you sell, and to whom
+## Find out who buys, and what to offer them
 
-**Offerings** are in practice areas. Each offering is for every industry, for a wider industry with everything in it, or for single industries. It is also for kinds of role, such as Finance, or for single personas. A kind of role covers new industries too, so you do not need to change the offering when you add one. The coverage table shows which industries and personas have nothing yet.
+**Personas** is the first place to work. Write a sentence such as "I focus on healthcare providers". The app shows who works in that industry, what makes their work hard, and where you can help. A persona is a wide role, such as IT leader, with the job titles that it covers below it: chief information officer, vice president of IT, director of IT. Each industry has its own list, and each persona says where it came from and whether you have checked it.
+
+![The personas of one industry, with a suggestion list for the ones that are missing](docs/personas.png)
+
+**Who am I missing?** compares your list with what the app knows. Without a key, that is a set of extra roles for four industries and a set of roles that most companies have. With Claude, it uses your example companies and what you sell. If you have no key but use Claude or another chat, the app writes the question for you to copy, and reads the answer that you paste back.
+
+Ten industries have a first set of personas. For any other one, Claude writes the set, or you begin with the common roles.
+
+**Offerings** start from one sentence about what you do. The app drafts the name and the problem, chooses the practice area, and proposes which personas have that problem and why. You change what is wrong and save.
+
+![An offering drafted from one sentence, with the persona that has the problem](docs/new-offering.png)
+
+They are in practice areas, and a practice area can contain smaller ones, such as Cloud inside Technology. Each offering shows its practice area and partner, and you can group the list by practice area, partner or industry. Each offering is for every industry, for a wider industry with everything in it, or for single industries. It is also for kinds of role, such as Finance, or for single personas. A kind of role covers new industries too, so you do not need to change the offering when you add one. The coverage table shows which industries and personas have nothing yet.
 
 If you sell products, change **What you sell** in Setup. Practice areas become product lines, and offerings become products. The records stay the same. With only one product line, the list of lines disappears.
+
+![Offerings in their practice areas, with the partner for each one](docs/offerings.png)
 
 **Partners** are separate from practice areas, because a firm can have a team for a partner's software and also sell with that partner. Each joint offering says what you do, what the partner does, and if it is an idea, agreed or already sold. When a company's own documents name a partner, the match shows it with the sentence.
 
 **Industries** have levels. Healthcare and life sciences contains providers, payers and pharmacy benefit managers, and each of them has its own pressures and personas.
 
-**Personas** have pains, the challenges that make them hard to fix, and the places where you can help. One table shows each kind of role across all industries. The comparison puts the same role side by side.
+**People** can come from a CSV file. Before anything is saved, you see a persona for each person from the job title, and the offerings that fit. If you have research on the company, the offering comes from that research. If no persona has the title, the app can propose one to add. When you correct a title, the app remembers it for the next file.
+
+![People from a file, each with a persona and an offering](docs/import.png)
+
+**The comparison** puts the same kind of role side by side across industries.
 
 ![Four personas of one kind, compared across industries](docs/compare-personas.png)
 
@@ -55,7 +74,7 @@ cp .env.example .env
 
 If you sign in with `ant`, set `USE_CLAUDE=1` in `.env`. The default model is Claude Opus 5.6, which requires 30-day data retention. If a safety filter stops a request, the API can answer with another Claude model. The app records the cost of each request and stops at a monthly limit that you set.
 
-The company text, your offerings, your personas with your notes, and the name and title of each person go to the Claude API. Email addresses do not.
+The company text, your offerings, your personas with your notes, and the name and title of each person go to the Claude API. When you import a file, the job titles that no persona lists also go there, without the names. Email addresses do not.
 
 ## Connect your email
 
@@ -142,7 +161,8 @@ The keyword version fails in two ways. It misses needs that are described in oth
 ## Code
 
 ```
-packs/          one file for each industry, and the wider industries in sectors.yaml
+packs/          one file for each industry in the sample, and the wider industries in sectors.yaml
+packs/starters/ personas for six more industries, extra roles, and roles that most companies have
 sample/         the invented firm, companies, campaigns and past results
 evals/          matching cases and the script that scores them
 src/shared/     types that the server and the web app share

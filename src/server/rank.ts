@@ -134,11 +134,26 @@ export function personaForTitle(title: string, personas: T.Persona[]): T.Persona
   return best?.persona ?? null;
 }
 
+/** Words that say how senior a person is and not what they do. */
+const LEVELS = new Set(["chief", "vice", "president", "director", "head", "officer", "manager", "leader", "lead", "associate", "assistant", "deputy", "interim", "global", "regional", "national", "group", "corporate", "general", "principal", "s", "i", "ii", "iii"]);
+
+/** A second try for a title that no persona lists. It compares the area of work, such as "nursing", and gives nothing if two personas are equally close. */
+export function closePersona(title: string, personas: T.Persona[]): T.Persona | null {
+  const area = (text: string) => new Set(titleWords(text).filter((w) => !LEVELS.has(w)));
+  const wanted = area(title);
+  const sizes = personas.map((persona) => {
+    const known = area([persona.name, ...persona.titles].join(" "));
+    return { persona, size: [...wanted].filter((w) => known.has(w)).length };
+  }).sort((a, b) => b.size - a.size);
+  const [first, second] = sizes;
+  return first && first.size > 0 && first.size > (second?.size ?? 0) ? first.persona : null;
+}
+
 const SHORT_FORMS: Record<string, string> = {
   vp: "vice president", svp: "senior vice president", evp: "executive vice president",
   cno: "chief nursing officer", cio: "chief information officer", cfo: "chief financial officer",
   coo: "chief operating officer", cto: "chief technology officer", cco: "chief customer officer",
-  cmio: "chief medical information officer", dir: "director",
+  cmio: "chief medical information officer", dir: "director", ceo: "chief executive officer", ciso: "chief information security officer", hr: "human resources", it: "information technology", avp: "assistant vice president",
 };
 const FILLER = new Set(["of", "the", "and", "for", "senior", "executive", "sr"]);
 

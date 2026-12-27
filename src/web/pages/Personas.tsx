@@ -3,25 +3,24 @@ import { Link, useNavigate, useParams } from "react-router";
 import { kindsIn, leaves, personasOf, within } from "../../shared/catalog.ts";
 import type * as T from "../../shared/types.ts";
 import { type Library, call, useData } from "../api.ts";
-import { Dialog, Empty, Field, IndustryOptions, Lines, Page, Results, plural, useAction, useReference, useWords } from "../ui.tsx";
+import { Empty, Field, Lines, Page, Quote, Results, fullDay, plural, useAction, useReference, useWords } from "../ui.tsx";
+import { ORIGIN, Titles } from "./Discover.tsx";
 import { Develop } from "./Develop.tsx";
 import { Fact } from "./Offering.tsx";
 
 const NO_KIND = "Other roles";
 
 /** One row for each kind of role and one column for each industry. */
-export function Personas() {
+export function CompareIndustries() {
   const { reference, industryId } = useReference();
-  const [adding, setAdding] = useState(false);
   const scope = industryId ? within(reference.industries, industryId) : null;
   const active = reference.personas.filter((p) => !p.archived && (!scope || scope.has(p.industryId)));
   const industries = reference.industries.filter((i) => active.some((p) => p.industryId === i.id));
   const order = leaves(reference.industries).map((i) => i.id);
   industries.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
   const kinds = [...kindsIn(active), ...(active.some((p) => !p.kind) ? [""] : [])];
-  const archived = reference.personas.filter((p) => p.archived && (!scope || scope.has(p.industryId)));
   return (
-    <Page title="Personas" lead="The people you sell to. Read across a row to see how one kind of role differs between industries." actions={<button type="button" className="primary" onClick={() => setAdding(true)}>Add persona</button>}>
+    <Page title="Compare industries" lead="Each column is one industry with its own personas. Read across a row to see how one kind of role differs." actions={<Link className="button" to="/personas">Personas in one industry</Link>}>
       {active.length === 0 ? <Empty>No personas in this industry yet.</Empty> : (
         <div className="scroll">
           <table className="matrix">
@@ -40,8 +39,6 @@ export function Personas() {
           </table>
         </div>
       )}
-      {archived.length > 0 && <section><h2>Archived</h2><p className="links">{archived.map((p) => <Link key={p.id} to={`/personas/${p.id}`}>{p.name}, {reference.industries.find((i) => i.id === p.industryId)?.name}</Link>)}</p></section>}
-      {adding && <Dialog title="Add persona" onClose={() => setAdding(false)}><PersonaForm onDone={() => setAdding(false)} /></Dialog>}
     </Page>
   );
 }
@@ -76,7 +73,7 @@ export function ComparePersonas() {
       lead={personas.length < 2 ? undefined : <>{buying.length === 1 ? `This role ${buying[0]} in each of these industries.` : "This role does not have the same power in each industry."} {shared.length > 0 ? <>The same for all: {shared.map((o, i) => <span key={o.id}>{i > 0 && ", "}<Link to={`/offerings/${o.id}`}>{o.name}</Link></span>)}.</> : `No ${words.item} is for all of them.`}</>}
       actions={<label className="row">Kind of role<select value={kind} onChange={(e) => navigate(`/personas/compare/${encodeURIComponent(e.target.value)}`)}>{kindsIn(active).map((k) => <option key={k}>{k}</option>)}{!kindsIn(active).includes(kind) && <option>{kind}</option>}</select></label>}
     >
-      <p><Link to="/personas">All personas</Link></p>
+      <p><Link to="/personas/compare">All kinds of role</Link></p>
       {personas.length === 0 ? <Empty>No persona of this kind in the industry that the menu shows.</Empty> : (
         <div className="scroll">
           <table className="matrix compare-roles">
@@ -97,22 +94,24 @@ export function Persona() {
   const words = useWords();
   const { busy, run } = useAction();
   const { data: library } = useData<Library>("/library");
+  const { data: seen } = useData<{ id: string; companyId: string; company: string; problem: string; quote: string }[]>(`/personas/${encodeURIComponent(id)}/seen`);
   const [editing, setEditing] = useState(false);
   const persona = reference.personas.find((p) => p.id === id);
   if (!persona) return <Page title="Persona not found"><p><Link to="/personas">See all personas</Link></p></Page>;
   const industry = reference.industries.find((i) => i.id === persona.industryId)!;
   const offerings = reference.offerings.filter((o) => !o.archived && personasOf(o, [persona], reference.industries).length > 0);
   const others = reference.personas.filter((p) => !p.archived && p.kind && p.kind === persona.kind && p.id !== id);
-  const setArchived = (archived: boolean) => run("archive", async () => { await call("PATCH", `/personas/${id}`, { archived }); await reloadReference(); return archived ? "Archived. Old results stay, but nothing new uses it." : "Restored."; });
+  const setArchived = (archived: boolean) => run("archive", async () => { await call("PATCH", `/personas/${id}`, { archived }); await reloadReference(); return archived ? "Moved to Not relevant. Old results stay, but nothing new uses it." : "Restored."; });
   return (
     <Page
       title={persona.name}
-      lead={<><Link to={`/industries/${industry.id}`}>{industry.name}</Link>, {persona.buyingRole}. {persona.responsibilities}{persona.archived && <span className="tag">Archived</span>}</>}
-      actions={!editing && <><button type="button" onClick={() => setEditing(true)}>Edit</button><button type="button" className="quiet" disabled={busy !== null} onClick={() => setArchived(!persona.archived)}>{persona.archived ? "Restore" : "Archive"}</button></>}
+      lead={<><Link to={`/industries/${industry.id}`}>{industry.name}</Link>, {persona.buyingRole}. {persona.responsibilities}{persona.archived && <span className="tag">Not relevant</span>}</>}
+      actions={!editing && <>{!persona.reviewedOn && <button type="button" disabled={busy !== null} onClick={() => run("check", async () => { await call("PATCH", `/personas/${id}`, {}); await reloadReference(); return "Marked as right."; })}>This is right</button>}<button type="button" onClick={() => setEditing(true)}>Edit</button><button type="button" className="quiet" disabled={busy !== null} onClick={() => setArchived(!persona.archived)}>{persona.archived ? "Restore" : "Not relevant"}</button></>}
     >
       {editing ? <PersonaForm persona={persona} onDone={() => setEditing(false)} /> : (
         <div className="columns">
           <div className="stack">
+            <div><Titles titles={persona.titles} /><p><small>{ORIGIN[persona.origin]}. {persona.reviewedOn ? `Checked by you on ${fullDay(persona.reviewedOn)}.` : "Not checked by you yet."}</small></p></div>
             <div className="facts">
               <Fact title="Pains" items={persona.problems} />
               <Fact title="Challenges" items={persona.challenges} />
@@ -123,10 +122,13 @@ export function Persona() {
               {offerings.length === 0 && <Empty>Nothing yet.</Empty>}
               <ul className="list">{offerings.map((o) => <li key={o.id}><Link to={`/offerings/${o.id}`}>{o.name}</Link><span>{o.problem}</span></li>)}</ul>
             </section>
-            <div className="facts">
-              <Fact title="Measured on" items={persona.measures} />
-              <Fact title="Job titles" items={persona.titles} />
-            </div>
+            {seen && seen.length > 0 && (
+              <section>
+                <h2>Seen in your research</h2>
+                <ul className="list">{seen.map((m) => <li key={m.id}><Link to={`/companies/${m.companyId}?tab=matches`}>{m.company}</Link><span>{m.problem} <Quote>{m.quote}</Quote></span></li>)}</ul>
+              </section>
+            )}
+            <Fact title="Measured on" items={persona.measures} />
             {persona.notes && <section><h2>Your notes</h2><p className="notes">{persona.notes}</p></section>}
             <section>
               <h2>Results</h2>
@@ -148,39 +150,35 @@ export function Persona() {
 
 const BUYING: T.BuyingRole[] = ["decides", "influences", "uses", "can block"];
 
-export function PersonaForm({ persona, industryId, onDone }: { persona?: T.Persona; industryId?: string; onDone: () => void }) {
-  const { reference, reloadReference, industryId: inMenu } = useReference();
+function PersonaForm({ persona, onDone }: { persona: T.Persona; onDone: () => void }) {
+  const { reference, reloadReference } = useReference();
   const { busy, run } = useAction();
-  const choices = leaves(reference.industries);
-  const [form, setForm] = useState<Omit<T.Persona, "id" | "editedOn">>(persona ?? {
-    industryId: industryId ?? choices.find((i) => i.id === inMenu)?.id ?? choices[0]?.id ?? "", name: "", kind: "", buyingRole: "influences", responsibilities: "", measures: [], problems: [], challenges: [], opportunities: [], titles: [], notes: "", archived: false,
-  });
+  const [form, setForm] = useState(persona);
   const lines = (key: "measures" | "problems" | "challenges" | "opportunities" | "titles") => ({ value: form[key], onChange: (value: string[]) => setForm({ ...form, [key]: value }) });
   const text = (key: "name" | "kind" | "responsibilities" | "notes") => ({ value: form[key], onChange: (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value }) });
   const save = () => run("save", async () => {
-    const { id: _, editedOn: __, ...body } = form as T.Persona;
-    await (persona ? call("PATCH", `/personas/${persona.id}`, body) : call("POST", "/personas", body));
+    const { id: _, editedOn: __, ...body } = form;
+    await call("PATCH", `/personas/${persona.id}`, body);
     await reloadReference();
     onDone();
     return "Saved.";
   });
   return (
-    <form className={persona ? "panel form wide" : ""} onSubmit={(e) => { e.preventDefault(); save(); }}>
+    <form className="panel form wide" onSubmit={(e) => { e.preventDefault(); save(); }}>
       <div className="pair">
         <Field label="Name"><input required {...text("name")} /></Field>
-        {!persona && <Field label="Industry"><select value={form.industryId} onChange={(e) => setForm({ ...form, industryId: e.target.value })}><IndustryOptions only={(i) => choices.includes(i) || i.id === industryId} /></select></Field>}
         <Field label="Kind of role" hint="Use the same words in each industry, so that you can compare."><input list="kinds" {...text("kind")} /></Field>
         <Field label="In a purchase, this role"><select value={form.buyingRole} onChange={(e) => setForm({ ...form, buyingRole: e.target.value as T.BuyingRole })}>{BUYING.map((b) => <option key={b}>{b}</option>)}</select></Field>
       </div>
       <datalist id="kinds">{kindsIn(reference.personas).map((k) => <option key={k} value={k} />)}</datalist>
       <Field label="What they do"><textarea rows={2} {...text("responsibilities")} /></Field>
-      <Lines label="Job titles" hint="One on each line. A new contact with one of these titles gets this persona." {...lines("titles")} />
+      <Lines label="Job titles that it covers" hint="One on each line. A new person with one of these titles gets this persona." {...lines("titles")} />
       <Lines label="Pains" {...lines("problems")} />
       <Lines label="Challenges" hint="Why the pains are hard to fix. One on each line" {...lines("challenges")} />
       <Lines label="Where you can help" {...lines("opportunities")} />
       <Lines label="Measured on" {...lines("measures")} />
       <Field label="Your notes" hint="If Claude is on, it reads these notes when it matches and drafts."><textarea rows={3} {...text("notes")} /></Field>
-      <div className="row"><button className="primary" disabled={busy !== null}>Save</button>{persona && <button type="button" onClick={onDone}>Cancel</button>}</div>
+      <div className="row"><button className="primary" disabled={busy !== null}>Save</button><button type="button" onClick={onDone}>Cancel</button></div>
     </form>
   );
 }

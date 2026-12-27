@@ -5,12 +5,14 @@ import { tidyPlace } from "../shared/places.ts";
 import type * as T from "../shared/types.ts";
 import { attempts, tally } from "./analysis.ts";
 import { MODEL, estimateUsd, spentThisMonth } from "./claude.ts";
-import { importContacts } from "./csv.ts";
+import { matchTitles, previewImport, saveImport } from "./csv.ts";
 import { addDays, isDay, today } from "./dates.ts";
 import { NotFound, Refused } from "./db.ts";
 import { decide, talk, talksAbout } from "./develop.ts";
+import { addPersona, chatPrompt, discover, missing, quickPersona, readChat, startersLeft } from "./discover.ts";
 import { mentions } from "./engine-local.ts";
 import { sentences } from "./evidence.ts";
+import { propose } from "./propose.ts";
 import { buildReport, nextActions } from "./report.ts";
 import { readNonprofit, searchNonprofits } from "./sources/propublica.ts";
 import { readAnnualReport } from "./sources/sec.ts";
@@ -52,12 +54,21 @@ const list = z.array(text(500).min(1)).max(40);
 const id = text(80);
 const ids = z.array(id).max(200);
 const Named = z.object({ name: text(120).min(1, "Enter a name."), summary: text(1000) });
+const PracticeInput = Named.extend({ parentId: id.nullable().default(null) });
 const PartnerInput = Named.extend({ contact: text(1000) });
 const JointInput = z.object({ partnerId: id, offeringId: id, stage: z.enum(["idea", "agreed", "selling"]), ours: text(1000), theirs: text(1000) });
 const IndustryInput = Named.extend({ parentId: id.nullable(), pressures: list, departments: list });
 const PersonaInput = z.object({
   industryId: id, name: text(120).min(1, "Enter a name."), kind: text(60), buyingRole: z.enum(["decides", "influences", "uses", "can block"]), responsibilities: text(1000),
   measures: list, problems: list, challenges: list, opportunities: list, titles: list, notes: text(4000), archived: z.boolean(),
+});
+const MissingInput = z.object({ industryId: id, examples: text(2000).default(""), offer: text(2000).default("") });
+const ImportInput = z.object({
+  rows: z.array(z.object({
+    row: z.number().int(), name: text(120).min(1), title: text(160).min(1), company: text(120).min(1), companyId: id.nullable(), email: z.union([z.literal(""), z.email("One of the email addresses is not valid.")]),
+    linkedin: webAddress, location: place, optedOut: z.boolean(), personaId: id.nullable(), how: z.enum(["title", "close", "claude", "you", "none"]),
+  })).min(1, "Choose at least one person.").max(5000),
+  newCompanies: z.array(z.object({ name: text(120).min(1), industryId: id })).max(2000), remember: z.boolean(),
 });
 const SubjectInput = z.object({ subject: z.enum(["industry", "persona", "offering"]), subjectId: id });
 const OfferingInput = z.object({
@@ -293,10 +304,15 @@ export function createApi(workflow: Workflow, { mailbox = null, watch = new Watc
     return c.json(workflow.rank().filter((r) => has(r.company.id)));
   });
   app.post("/people", async (c) => c.json(workflow.addContact(NewContact.parse(await c.req.json())), 201));
-  app.post("/people/import", async (c) => {
-    const { csv, companyId } = z.object({ csv: z.string().min(1, "The file is empty.").max(5_000_000), companyId: text().optional() }).parse(await c.req.json());
-    return c.json(importContacts(workflow, csv, companyId));
+  app.post("/people/preview", async (c) => {
+    const { csv, ...where } = z.object({ csv: z.string().min(1, "The file is empty.").max(5_000_000), companyId: id.optional(), industryId: id.optional() }).parse(await c.req.json());
+    return c.json(await previewImport(store, engine, csv, where));
   });
+  app.post("/people/titles", async (c) => {
+    const { titles, industryId } = z.object({ titles: z.array(text(160)).max(5000), industryId: id }).parse(await c.req.json());
+    return c.json(await matchTitles(store, engine, titles, store.get("industries", industryId).id));
+  });
+  app.post("/people/import", async (c) => c.json(saveImport(workflow, ImportInput.parse(await c.req.json())), 201));
   app.patch("/people/:id", async (c) => {
     const { optedOut, ...patch } = ContactPatch.parse(await c.req.json());
     const contact = store.get("contacts", c.req.param("id"));
@@ -419,11 +435,25 @@ export function createApi(workflow: Workflow, { mailbox = null, watch = new Watc
     });
   });
 
-  app.post("/practices", async (c) => c.json(store.insert("practices", Named.parse(await c.req.json())), 201));
-  app.patch("/practices/:id", async (c) => c.json(store.update("practices", store.get("practices", c.req.param("id")).id, Named.parse(await c.req.json()))));
+  const checkGroup = (parentId: string | null, practiceId?: string) => {
+    if (!parentId) return;
+    if (store.get("practices", parentId).parentId || parentId === practiceId || (practiceId && store.all("practices", { parentId: practiceId }).length > 0)) throw new Refused("Groups can have two levels, and not more.");
+  };
+  app.post("/practices", async (c) => {
+    const input = PracticeInput.parse(await c.req.json());
+    checkGroup(input.parentId);
+    return c.json(store.insert("practices", input), 201);
+  });
+  app.patch("/practices/:id", async (c) => {
+    const { id: practiceId } = store.get("practices", c.req.param("id"));
+    const input = PracticeInput.parse(await c.req.json());
+    checkGroup(input.parentId, practiceId);
+    return c.json(store.update("practices", practiceId, input));
+  });
   app.delete("/practices/:id", (c) => {
     const { id } = store.get("practices", c.req.param("id"));
     if (store.all("offerings", { practiceId: id }).length > 0) throw new Refused("Move everything out of this group first. Archived records count too.");
+    if (store.all("practices", { parentId: id }).length > 0) throw new Refused("Remove or move the groups inside this one first.");
     store.remove("practices", id);
     return c.json({ ok: true });
   });
@@ -481,14 +511,36 @@ export function createApi(workflow: Workflow, { mailbox = null, watch = new Watc
     return c.json({ ok: true });
   });
 
-  app.post("/personas", async (c) => {
-    const input = PersonaInput.parse(await c.req.json());
-    store.get("industries", input.industryId);
-    return c.json(store.insert("personas", { ...input, editedOn: today() }), 201);
+  /** A first persona from a name alone. */
+  app.post("/personas/quick", async (c) => {
+    const { industryId, name } = z.object({ industryId: id, name: text(120).min(1, "Enter a job title.") }).parse(await c.req.json());
+    return c.json(await quickPersona(store, engine, industryId, name), 201);
+  });
+  /** Who is not in the list yet. Nothing is saved until the person keeps a persona. */
+  app.post("/personas/missing", async (c) => c.json(await missing(store, engine, MissingInput.parse(await c.req.json()))));
+  app.post("/personas/prompt", async (c) => c.json({ prompt: chatPrompt(store, MissingInput.parse(await c.req.json())) }));
+  app.post("/personas/paste", async (c) => {
+    const { industryId, answer } = z.object({ industryId: id, answer: text(200_000).min(1, "Paste the answer.") }).parse(await c.req.json());
+    return c.json(readChat(store, store.get("industries", industryId).id, answer));
+  });
+  app.post("/personas/keep", async (c) => {
+    const { industryId, origin, persona } = z.object({ industryId: id, origin: z.enum(["starter", "common", "claude", "chat"]), persona: PersonaInput.omit({ industryId: true, notes: true, archived: true }) }).parse(await c.req.json());
+    return c.json(addPersona(store, store.get("industries", industryId).id, persona, origin), 201);
+  });
+  /** Where research found this role's problems. */
+  app.get("/personas/:id/seen", (c) => {
+    const { id: personaId } = store.get("personas", c.req.param("id"));
+    return c.json(store.all("matches", { personaId }).filter((m) => m.offeringId && m.status !== "rejected" && m.evidence[0]).sort((a, b) => b.fit - a.fit).slice(0, 6)
+      .map((m) => ({ id: m.id, companyId: m.companyId, company: store.get("companies", m.companyId).name, problem: m.problem, quote: m.evidence[0]!.quote, offeringId: m.offeringId })));
+  });
+  app.get("/starters", (c) => c.json(startersLeft(store)));
+  app.post("/discover", async (c) => {
+    const { text: words, useCommonRoles } = z.object({ text: text(300).min(1, "Write the name of an industry."), useCommonRoles: z.boolean().default(false) }).parse(await c.req.json());
+    return c.json(await discover(store, engine, words, useCommonRoles));
   });
   app.patch("/personas/:id", async (c) => {
     const patch = PersonaInput.omit({ industryId: true }).partial().parse(await c.req.json());
-    return c.json(store.update("personas", store.get("personas", c.req.param("id")).id, { ...patch, editedOn: today() }));
+    return c.json(store.update("personas", store.get("personas", c.req.param("id")).id, { ...patch, reviewedOn: today(), editedOn: today() }));
   });
 
   app.get("/talks", (c) => {
@@ -509,6 +561,10 @@ export function createApi(workflow: Workflow, { mailbox = null, watch = new Watc
     return c.json({ ok: true });
   });
 
+  app.post("/offerings/propose", async (c) => {
+    const { text: words, industryId } = z.object({ text: text(2000).min(3, "Write one sentence about what you do."), industryId: id.optional() }).parse(await c.req.json());
+    return c.json(await propose(store, engine, words, industryId));
+  });
   app.post("/offerings", async (c) => c.json(store.insert("offerings", OfferingInput.parse(await c.req.json())), 201));
   app.patch("/offerings/:id", async (c) => c.json(store.update("offerings", store.get("offerings", c.req.param("id")).id, OfferingInput.partial().parse(await c.req.json()))));
 

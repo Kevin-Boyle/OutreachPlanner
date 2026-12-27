@@ -7,7 +7,6 @@ import { type Library, call, useData } from "../api.ts";
 import { Dialog, Empty, Field, IndustryOptions, Lines, Loading, Page, Results, plural, useAction, useReference, useWords } from "../ui.tsx";
 import { Develop } from "./Develop.tsx";
 import { Fact } from "./Offering.tsx";
-import { PersonaForm } from "./Personas.tsx";
 
 export function Industries() {
   const { id } = useParams();
@@ -78,11 +77,11 @@ function Industry({ industry, library }: { industry: T.Industry; library: Librar
   const words = useWords();
   const navigate = useNavigate();
   const totals = useTotals(library);
-  const [dialog, setDialog] = useState<"edit" | "inside" | "persona" | null>(null);
+  const [dialog, setDialog] = useState<"edit" | "inside" | null>(null);
   const inside = reference.industries.filter((i) => i.parentId === industry.id);
   const personas = reference.personas.filter((p) => p.industryId === industry.id && !p.archived);
   const offerings = reference.offerings.filter((o) => !o.archived && [...within(reference.industries, industry.id)].some((i) => isFor(o, reference.industries, i)));
-  const groups = [...reference.practices.map((p) => ({ id: p.id as string | null, name: p.name })), { id: null, name: `No ${words.group} yet` }];
+  const groups = [...tree(reference.practices).map(({ industry: p }) => ({ id: p.id as string | null, name: pathTo(reference.practices, p.id).map((x) => x.name).join(" / ") })), { id: null, name: `No ${words.group} yet` }];
   const wider = pathTo(reference.industries, industry.id).slice(0, -1);
   const { companies, results } = totals(industry.id);
   return (
@@ -103,8 +102,8 @@ function Industry({ industry, library }: { industry: T.Industry; library: Librar
         )}
         {(personas.length > 0 || inside.length === 0) && (
           <section>
-            <div className="row between"><h2>Personas</h2><button type="button" className="quiet" onClick={() => setDialog("persona")}>Add persona</button></div>
-            {personas.length === 0 && <Empty>No personas yet. Add one, or use the conversation below.</Empty>}
+            <div className="row between"><h2>Personas</h2><button type="button" className="quiet" onClick={() => { setIndustry(industry.id); navigate("/personas"); }}>Find more</button></div>
+            {personas.length === 0 && <Empty>No personas yet. Select "Find more", and the planner suggests some.</Empty>}
             <div className="cards">
               {personas.map((p) => {
                 const count = offerings.filter((o) => personasOf(o, [p], reference.industries).length > 0).length;
@@ -134,7 +133,6 @@ function Industry({ industry, library }: { industry: T.Industry; library: Librar
       </div>
       {dialog === "edit" && <IndustryDialog industry={industry} onClose={() => setDialog(null)} />}
       {dialog === "inside" && <IndustryDialog parentId={industry.id} onClose={() => setDialog(null)} />}
-      {dialog === "persona" && <Dialog title="Add persona" onClose={() => setDialog(null)}><PersonaForm industryId={industry.id} onDone={() => setDialog(null)} /></Dialog>}
     </Page>
   );
 }

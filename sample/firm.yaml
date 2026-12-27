@@ -20,9 +20,25 @@ practices:
   - id: data-ai
     name: Data and AI
     summary: Gives teams one set of numbers, and control over the tools that use them.
+  - id: data
+    parentId: data-ai
+    name: Data
+    summary: One set of numbers that finance and the business both trust.
+  - id: ai
+    parentId: data-ai
+    name: AI
+    summary: Useful tools, with a record of which ones are in use and who owns them.
   - id: technology
     name: Technology and systems
     summary: Decides what to keep, what to replace and in what order.
+  - id: cloud
+    parentId: technology
+    name: Cloud and systems
+    summary: Fewer systems, in the right place.
+  - id: sourcing
+    parentId: technology
+    name: Technology buying
+    summary: Contracts that match what people use.
   - id: regulation
     name: Rules and regulators
     summary: Turns a new rule into a process that people can follow and prove.
@@ -80,7 +96,7 @@ offerings:
     size: 16 to 24 weeks
     poorFit: [Nurse vacancy is already below 5 percent, There is no executive owner in nursing]
   - id: systems-after-merger
-    practiceId: technology
+    practiceId: cloud
     name: Systems plan after a merger
     problem: After a merger, two of everything stays in place because nobody has agreed which system to keep.
     industryIds: []
@@ -95,7 +111,7 @@ offerings:
     size: 10 weeks for the plan, then 6 to 12 months
     poorFit: [The merger is not signed, Both organizations already use one main system]
   - id: risk-contract-data
-    practiceId: data-ai
+    practiceId: data
     name: Data for risk contracts
     problem: Finance and clinical teams use different numbers for the same patients, so income under risk contracts is hard to forecast.
     industryIds: [healthcare-providers, healthcare-payers]
@@ -110,7 +126,7 @@ offerings:
     size: 14 to 18 weeks
     poorFit: [Less than 10 percent of revenue is under risk contracts]
   - id: ai-oversight
-    practiceId: data-ai
+    practiceId: ai
     name: AI use and oversight
     problem: Departments buy AI tools faster than anyone can review them, and few leaders can list the tools in use.
     industryIds: []
@@ -201,7 +217,7 @@ offerings:
     size: 12 to 16 weeks
     poorFit: [A new claims system starts within six months]
   - id: monthly-forecast
-    practiceId: data-ai
+    practiceId: data
     name: Forecast that people trust
     problem: Each team brings its own number to the forecast meeting, so the meeting is about the numbers and not about the decision.
     industryIds: []
@@ -216,7 +232,7 @@ offerings:
     size: 8 to 10 weeks
     poorFit: [A new finance system starts this year]
   - id: vendor-contracts
-    practiceId: technology
+    practiceId: sourcing
     name: Technology contract review
     problem: Contracts renew before anyone asks if the tool is still used.
     industryIds: []

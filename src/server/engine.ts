@@ -70,6 +70,39 @@ export interface DevelopContext {
   settings: T.Settings;
 }
 
+export interface DiscoverContext {
+  /** The person's own words. */
+  text: string;
+  name: string;
+  /** The full set for a new industry, the personas that the list does not have, or one persona with this name. */
+  want: "all" | "missing" | { only: string };
+  /** Companies of the kind that the seller means, in the seller's words. */
+  examples: string;
+  /** What the seller offers. A persona must be a possible buyer of it. */
+  offer: string;
+  industries: T.Industry[];
+  personas: T.Persona[];
+  settings: T.Settings;
+}
+
+export interface ProposeContext {
+  text: string;
+  industries: T.Industry[];
+  personas: T.Persona[];
+  practices: T.Practice[];
+  partners: T.Partner[];
+  offerings: T.Offering[];
+  /** What saved documents say, with the closest to the text first. */
+  statements: { company: string; text: string }[];
+  settings: T.Settings;
+}
+
+export interface TitlesContext {
+  titles: string[];
+  personas: T.Persona[];
+  industry: T.Industry;
+}
+
 export type NewSuggestion = Omit<T.Suggestion, "id" | "status">;
 
 /**
@@ -84,9 +117,17 @@ export interface Engine {
   post(context: PostContext): Promise<NewStep>;
   /** One answer in a conversation about an industry, a persona or an offering. */
   develop(context: DevelopContext): Promise<{ text: string; asks: string | null; suggestions: NewSuggestion[] }>;
+  /** Describes an industry and the people who buy in it. Only Claude can do this. */
+  discover(context: DiscoverContext): Promise<{ industry: T.IndustryDraft & { parentId: string | null }; personas: T.PersonaDraft[] }>;
+  /** Drafts an offering from one sentence, with the personas that probably have the problem. */
+  propose(context: ProposeContext): Promise<Omit<T.Proposal, "needs">>;
+  /** Links job titles to personas, for the titles that no persona lists. */
+  titles(context: TitlesContext): Promise<{ title: string; personaId: string | null }[]>;
 }
 
 /** Days after the start of a sequence, counted in weekdays. */
 export const STEP_DAYS = [0, 3, 7, 12];
 
 export const MAX_OFFERINGS_PER_PERSONA = 3;
+/** A longer list of buyers says that nobody in particular has the problem. */
+export const MAX_NEW_BUYERS = 6;

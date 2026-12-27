@@ -11,20 +11,24 @@ import { Campaigns } from "./pages/Campaigns.tsx";
 import { Companies } from "./pages/Companies.tsx";
 import { Company } from "./pages/Company.tsx";
 import { Industries } from "./pages/Industries.tsx";
+import { ImportPeople } from "./pages/Import.tsx";
+import { NewOffering } from "./pages/NewOffering.tsx";
+import { Personas } from "./pages/Discover.tsx";
 import { Offering } from "./pages/Offering.tsx";
 import { Offerings } from "./pages/Offerings.tsx";
 import { People } from "./pages/People.tsx";
-import { ComparePersonas, Persona, Personas } from "./pages/Personas.tsx";
+import { CompareIndustries, ComparePersonas, Persona } from "./pages/Personas.tsx";
 import { ReportPage } from "./pages/Report.tsx";
 import { Setup } from "./pages/Setup.tsx";
 import { Today } from "./pages/Today.tsx";
 import { IndustryOptions, Loading, Notices, Page, ReferenceContext, dollars } from "./ui.tsx";
 
-const LINKS = [
-  ["/", "Today"], ["/companies", "Companies"], ["/people", "People"], ["/campaigns", "Campaigns"],
+/** The order is the order of the work: who buys, what you sell, where, and then who to write to. */
+const links = (offerings: string) => [
+  ["/", "Today"], ["/personas", "Personas"], ["/offerings", offerings], ["/companies", "Companies"], ["/people", "People"], ["/campaigns", "Campaigns"],
   ["/calendar", "Calendar"], ["/report", "Report"],
 ] as const;
-const LIBRARY = [["/industries", "Industries"], ["/personas", "Personas"], ["/setup", "Setup"]] as const;
+const LIBRARY = [["/industries", "Industries"], ["/setup", "Setup"]] as const;
 
 const INDUSTRY_KEY = "industry";
 
@@ -51,9 +55,8 @@ function App() {
           </select>
         </label>
         <nav aria-label="Main">
-          {LINKS.map(([to, label]) => <NavLink key={to} to={to} end={to === "/"}>{label}</NavLink>)}
+          {links(reference.settings.sells === "products" ? "Products" : "Offerings").map(([to, label]) => <NavLink key={to} to={to} end={to === "/"}>{label}</NavLink>)}
           <hr />
-          <NavLink to="/offerings">{reference.settings.sells === "products" ? "Products" : "Offerings"}</NavLink>
           {LIBRARY.map(([to, label]) => <NavLink key={to} to={to}>{label}</NavLink>)}
         </nav>
         <p className="mode">
@@ -69,16 +72,19 @@ function App() {
           <Route path="/" element={<Today />} />
           <Route path="/companies" element={<Companies />} />
           <Route path="/companies/:id" element={<Company />} />
+          <Route path="/people/import" element={<ImportPeople />} />
           <Route path="/people" element={<People />} />
           <Route path="/campaigns" element={<Campaigns />} />
           <Route path="/campaigns/:id" element={<Campaign />} />
           <Route path="/calendar" element={<Calendar />} />
           <Route path="/report" element={<ReportPage />} />
           <Route path="/offerings" element={<Offerings />} />
+          <Route path="/offerings/new" element={<NewOffering />} />
           <Route path="/offerings/:id" element={<Offering />} />
           <Route path="/industries" element={<Industries />} />
           <Route path="/industries/:id" element={<Industries />} />
           <Route path="/personas" element={<Personas />} />
+          <Route path="/personas/compare" element={<CompareIndustries />} />
           <Route path="/personas/compare/:kind" element={<ComparePersonas />} />
           <Route path="/personas/:id" element={<Persona />} />
           <Route path="/setup" element={<Setup />} />

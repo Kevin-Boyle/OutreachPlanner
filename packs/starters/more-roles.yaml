@@ -1,0 +1,261 @@
+# More personas for the industries in packs/. The app proposes them when a person asks "Who am I missing?".
+# They come from general knowledge, and no expert has checked them.
+healthcare-providers:
+  - name: Medical leader
+    kind: Front line
+    buyingRole: decides
+    responsibilities: Leads the physicians. Owns quality of care, medical staff and clinical standards.
+    measures: [Quality scores, Readmissions, Physician turnover]
+    problems:
+      - Physicians in the same system treat the same condition in different ways
+      - Physicians leave because of the hours that they spend on records
+    challenges:
+      - Many physicians are not employees, so a leader must persuade them
+      - Quality data arrives months after the care
+    opportunities:
+      - Agree on one standard of care for a few common conditions
+      - Reduce the time that physicians spend on notes and messages
+    titles: [chief medical officer, vice president medical affairs, chief clinical officer, medical director, chief physician executive, president medical group]
+  - name: Pharmacy leader
+    kind: Front line
+    buyingRole: influences
+    responsibilities: Runs the hospital, clinic and specialty pharmacies. Owns drug cost and safe use.
+    measures: [Drug spending, Medication errors, Specialty pharmacy income]
+    problems:
+      - Drug shortages change orders and take staff time each week
+      - Drug spending rises faster than the budget
+    challenges:
+      - Prescribers choose the drugs, and the pharmacy pays for them
+      - Discount programs have rules that need careful records
+    opportunities:
+      - Show prescribers the cost of equal choices
+      - Predict shortages early enough to change orders in one step
+    titles: [chief pharmacy officer, vice president pharmacy, director pharmacy, pharmacy director, pharmacy manager]
+  - name: Supply chain leader
+    kind: Buying
+    buyingRole: can block
+    responsibilities: Buys supplies, equipment and services. Owns contracts and stock.
+    measures: [Supply cost for each case, Contract savings, Items out of stock]
+    problems:
+      - Surgeons use different products for the same operation, so volume discounts are lost
+      - Units keep their own extra stock, and items expire
+    challenges:
+      - Clinicians have strong preferences for products
+      - A purchasing group already sets many prices
+    opportunities:
+      - Compare product cost and results for one type of operation
+      - Give units one reliable view of stock
+    titles: [chief supply chain officer, vice president supply chain, director supply chain, director purchasing, director materials management, director procurement, supply chain manager]
+  - name: Revenue cycle leader
+    kind: Finance
+    buyingRole: influences
+    responsibilities: Turns care into payment. Owns registration, coding, billing and denied claims.
+    measures: [Days to payment, Denial rate, Cost to collect]
+    problems:
+      - Insurers deny claims for reasons that began at registration
+      - Staff appeal the same type of denial again and again
+    challenges:
+      - The cause is in departments that this leader does not run
+      - Each insurer has its own rules
+    opportunities:
+      - Send the main denial reasons back to the clinics that can prevent them
+      - Decide which denials are worth an appeal
+    titles: [chief revenue cycle officer, chief revenue officer, director patient financial services, director billing, director coding, director health information management, revenue cycle manager]
+  - name: Quality and safety leader
+    kind: Risk and compliance
+    buyingRole: influences
+    responsibilities: Measures and improves the safety of care. Prepares for inspections.
+    measures: [Infections, Falls, Public quality ratings]
+    problems:
+      - Staff collect quality data by hand from patient records
+      - An improvement works in one unit and does not spread
+    challenges:
+      - The team can advise but cannot order a change
+      - Each program asks for its own measures
+    opportunities:
+      - Collect the required measures from the record system
+      - Give each unit the few measures that it can change
+    titles: [chief quality officer, vice president quality, director quality, director patient safety, director infection prevention, quality manager]
+  - name: Patient experience leader
+    kind: Customer service
+    buyingRole: influences
+    responsibilities: Speaks for patients and families. Owns surveys, complaints and service standards.
+    measures: [Survey scores, Complaints, Likelihood to recommend]
+    problems:
+      - Survey results arrive too late to help the patient who answered
+      - The same complaints return because nobody owns the cause
+    challenges:
+      - Other leaders run almost everything that patients notice
+      - Units are tired of new service programs
+    opportunities:
+      - Group complaints by cause, and give each cause an owner
+      - Ask patients during the stay, when staff can still act
+    titles: [chief experience officer, chief patient officer, chief patient experience officer, vice president patient experience, director patient experience, patient experience manager]
+  - name: Population health leader
+    kind: Operations
+    buyingRole: influences
+    responsibilities: Manages care for groups of patients under contracts that reward lower total cost.
+    measures: [Total cost for each member, Gaps in care closed, Shared savings]
+    problems:
+      - Care managers do not know which patients need a call first
+      - Claims and clinical data disagree about the same patient
+    challenges:
+      - Payment for this work arrives long after the cost
+      - Clinics are still paid mostly for visits
+    opportunities:
+      - Rank patients by the chance that a call will help
+      - Agree on one patient list with each insurer
+    titles: [chief population health officer, vice president population health, director population health, director care management, vice president value based care, director case management]
+healthcare-payers:
+  - name: Pharmacy leader
+    kind: Front line
+    buyingRole: influences
+    responsibilities: Owns drug coverage, drug cost and the work with the pharmacy benefit manager.
+    measures: [Drug cost for each member, Generic use, Approval time]
+    problems:
+      - A few specialty drugs cause most of the increase in cost
+      - The plan cannot easily check the prices from its pharmacy benefit manager
+    challenges:
+      - Contracts limit what data the plan can see
+      - A change to coverage upsets members and physicians
+    opportunities:
+      - Compare pharmacy and medical claims for the same drug
+      - Prepare a clear review of the pharmacy benefit contract
+    titles: [chief pharmacy officer, vice president pharmacy, director pharmacy, pharmacy director]
+  - name: Provider network leader
+    kind: Operations
+    buyingRole: decides
+    responsibilities: Contracts with hospitals and physicians. Owns network size, rates and the directory.
+    measures: [Unit cost, Network gaps, Directory accuracy]
+    problems:
+      - The provider directory is wrong soon after each update
+      - Contract terms are hard to load correctly, so claims pay at the wrong rate
+    challenges:
+      - Large health systems have strong positions in negotiations
+      - Provider data comes from many sources in different forms
+    opportunities:
+      - Make one checked record for each provider
+      - Test contract terms on past claims before they start
+    titles: [chief network officer, vice president network management, vice president provider contracting, vice president provider network, director provider relations, director provider contracting, director network management]
+  - name: Quality and government programs leader
+    kind: Risk and compliance
+    buyingRole: decides
+    responsibilities: Runs Medicare and Medicaid plans. Owns quality ratings and risk scores.
+    measures: [Star ratings, Gaps in care closed, Accuracy of risk scores]
+    problems:
+      - A small fall in quality ratings removes a large bonus
+      - Different teams call the same member about the same gap
+    challenges:
+      - Results depend on physicians whom the plan does not employ
+      - Rules and cut points change each year
+    opportunities:
+      - Combine all contacts with a member in one plan
+      - Show early in the year which measures are at risk
+    titles: [vice president medicare, vice president medicaid, vice president government programs, vice president quality, director quality, director stars, director risk adjustment]
+pharmacy-benefit-managers:
+  - name: Drug purchasing and rebate leader
+    kind: Finance
+    buyingRole: decides
+    responsibilities: Negotiates with drug makers. Owns rebates and purchase prices.
+    measures: [Rebate value, Net drug cost, Payment accuracy]
+    problems:
+      - New rules and clients ask for proof of where each rebate goes
+      - Rebate invoices and payments do not agree, and staff check them by hand
+    challenges:
+      - Contract terms differ for each drug maker and client
+      - Law can change the income model
+    opportunities:
+      - Trace each rebate from the claim to the client
+      - Model net cost without rebates before a law requires it
+    titles: [chief trade relations officer, vice president trade, vice president manufacturer relations, director trade relations, director rebates, director pharma contracting]
+  - name: Mail and specialty pharmacy leader
+    kind: Operations
+    buyingRole: decides
+    responsibilities: Runs the pharmacies that deliver to members.
+    measures: [Time to first fill, Cost for each prescription, Delivery errors]
+    problems:
+      - Specialty orders wait for approvals and missing information
+      - Members call because they do not know where an order is
+    challenges:
+      - Each specialty drug has its own handling rules
+      - Pharmacists are hard to hire
+    opportunities:
+      - Show members and prescribers the state of each order
+      - Collect the missing information in one contact
+    titles: [president specialty pharmacy, vice president mail order, vice president pharmacy operations, director pharmacy operations, director specialty pharmacy, general manager specialty pharmacy]
+  - name: Product and analytics leader
+    kind: Technology
+    buyingRole: influences
+    responsibilities: Builds client reports, member tools and new services.
+    measures: [Use of tools, Report delivery, New service income]
+    problems:
+      - Clients ask for special reports, and each one is made by hand
+      - Members cannot see a drug price before they are at the counter
+    challenges:
+      - Core claim systems are old and difficult to change
+      - Price data belongs to several teams
+    opportunities:
+      - Give clients one report tool that answers the usual questions
+      - Test a price tool with one client
+    titles: [chief product officer, chief data officer, vice president product, vice president analytics, director analytics, director product]
+banks:
+  - name: Commercial banking leader
+    kind: Sales and growth
+    buyingRole: decides
+    responsibilities: Runs loans and services for businesses. Owns bankers, deposits and loan growth.
+    measures: [Loan growth, Business deposits, Income for each banker]
+    problems:
+      - Bankers spend their time on documents and not with customers
+      - A business loan takes weeks because the same data is asked for twice
+    challenges:
+      - Credit, operations and sales each own a part of the process
+      - Customers can move deposits quickly for a better rate
+    opportunities:
+      - Remove repeated requests from the loan process
+      - Show bankers which customers may leave
+    titles: [head commercial banking, chief commercial banking officer, vice president commercial banking, director commercial banking, commercial banking manager, director treasury management]
+  - name: Lending and credit leader
+    kind: Risk and compliance
+    buyingRole: decides
+    responsibilities: Decides who gets a loan and on which terms. Owns loan quality.
+    measures: [Loan losses, Time to decision, Exceptions to policy]
+    problems:
+      - Reviewers copy numbers from statements by hand
+      - Early signs of a problem loan are in different systems
+    challenges:
+      - Each decision must be fair and easy to explain to an examiner
+      - A faster process must not weaken credit standards
+    opportunities:
+      - Prepare the credit file automatically and leave the decision to a person
+      - Put early warnings for each borrower in one list
+    titles: [chief credit officer, chief lending officer, vice president lending, vice president credit, director credit risk, director lending, director underwriting]
+  - name: Fraud and financial crime leader
+    kind: Risk and compliance
+    buyingRole: influences
+    responsibilities: Finds fraud and reports suspicious activity.
+    measures: [Fraud losses, False alerts, Time to close a case]
+    problems:
+      - Most alerts are false, and people must still review each one
+      - Criminals persuade customers to send the money themselves
+    challenges:
+      - Fraud and money laundering teams use separate tools
+      - A stronger check can stop a good payment
+    opportunities:
+      - Sort alerts by risk, and explain why each one is high
+      - Join the fraud and money laundering case records
+    titles: [head fraud, vice president fraud, director fraud, bsa officer, bsa/aml officer, director financial crimes, vice president financial crimes, fraud manager]
+  - name: Mortgage leader
+    kind: Front line
+    buyingRole: decides
+    responsibilities: Runs home loans from application to payment.
+    measures: [Cost for each loan, Days to close, Applications that finish]
+    problems:
+      - Volume changes with rates faster than the team can change size
+      - Borrowers send the same documents more than once
+    challenges:
+      - Rules require careful disclosures at fixed times
+      - Outside brokers, appraisers and title firms control part of the time
+    opportunities:
+      - Show borrowers what is missing and why
+      - Separate fixed work from work that changes with volume
+    titles: [head mortgage, president mortgage, vice president mortgage, director mortgage, director mortgage operations, mortgage manager]

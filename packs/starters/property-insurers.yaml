@@ -1,0 +1,117 @@
+# A starter set. The app adds it only when a person chooses this industry in Personas.
+# It was written from general knowledge. No expert in this industry has checked it.
+id: property-insurers
+parentId: financial-services
+name: Property and casualty insurers
+aliases: [insurer, insurers, insurance, property and casualty, p&c, carrier, carriers]
+summary: Companies that insure homes, cars and businesses. They earn money when premiums and investment income are more than claims and expenses.
+pressures:
+  - Storm and repair costs rise faster than approved prices
+  - State regulators must agree to many price changes
+  - Customers compare prices online each year
+  - Experienced claims staff and underwriters retire
+departments: [Claims, Underwriting, Actuarial, Distribution, Information technology, Compliance]
+vocabulary: []
+topics:
+  - { name: Claims, words: [claims, catastrophe, loss ratio, adjuster] }
+  - { name: Pricing, words: [rate increase, premium, combined ratio, underwriting] }
+  - { name: Systems, words: [policy system, legacy, core system, cloud] }
+  - { name: Growth, words: [new product, agents, acquisition, new state] }
+events: []
+personas:
+  - id: pc-claims
+    name: Claims leader
+    kind: Front line
+    buyingRole: decides
+    responsibilities: Runs the claims teams from the first call to the payment.
+    measures: [Days to close a claim, Cost of handling, Reopened claims, Customer score after a claim]
+    problems:
+      - After a storm, claims wait because there are not enough adjusters
+      - Adjusters type notes and search for documents for much of the day
+    challenges:
+      - The number of claims changes from quiet to extreme in one night
+      - Faster payment can look like weaker control of cost
+    opportunities:
+      - Separate simple claims on the first day, and pay them quickly
+      - Plan staff for a storm before the season
+    titles: [chief claims officer, vice president claims, head of claims, director claims, claims manager]
+  - id: pc-underwriting
+    name: Underwriting leader
+    kind: Client accounts
+    buyingRole: decides
+    responsibilities: Decides which risks to accept and at what price.
+    measures: [Loss ratio, Days to quote, Quotes that become policies]
+    problems:
+      - Good business leaves because the quote takes too long
+      - Underwriters collect data from many sources by hand
+    challenges:
+      - Rules and local exceptions exist only in the memory of senior staff
+      - Agents send incomplete applications
+    opportunities:
+      - Write down the rules that senior underwriters use
+      - Answer simple applications on the same day
+    titles: [chief underwriting officer, vice president underwriting, head of underwriting, director underwriting, underwriting manager]
+  - id: pc-cio
+    name: IT leader
+    kind: Technology
+    buyingRole: decides
+    responsibilities: Runs policy, billing and claims systems.
+    measures: [System availability, Cost of technology for each policy, Project delivery]
+    problems:
+      - Old policy systems stay in use for one product or one state
+      - A price change takes months to put into the systems
+    challenges:
+      - Few people know the old systems, and they retire
+      - Moving old policies is expensive and has no visible benefit for customers
+    opportunities:
+      - Decide which old products to stop, before any data is moved
+      - Move price tables out of the program code
+    titles: [chief information officer, chief technology officer, vice president information technology, director information technology, head of information technology, director applications]
+  - id: pc-cfo
+    name: Finance and actuarial leader
+    kind: Finance
+    buyingRole: decides
+    responsibilities: Owns results, reserves and capital.
+    measures: [Combined ratio, Reserve changes, Expense ratio]
+    problems:
+      - One storm season can remove the profit of the year
+      - Finance, claims and actuarial teams have different numbers for the same quarter
+    challenges:
+      - Regulators and rating agencies watch each reserve change
+      - Price increases reach the result only after a year
+    opportunities:
+      - Agree on one set of numbers for claims, reserves and price
+      - Show the result without storms each month
+    titles: [chief financial officer, vice president finance, chief actuary, controller, director finance, director financial planning, director actuarial]
+  - id: pc-compliance
+    name: Compliance leader
+    kind: Risk and compliance
+    buyingRole: can block
+    responsibilities: Answers to each state's regulator about prices, forms and the treatment of customers.
+    measures: [Exam findings, Filings returned, Complaints]
+    problems:
+      - Each state has different rules, and staff track them in spreadsheets
+      - New pricing models need explanations that a regulator can follow
+    challenges:
+      - The small team sees a new model late in the project
+      - Rules change on different dates in each state
+    opportunities:
+      - Bring compliance into a model project at the start
+      - Keep one list of rules, with an owner and a date for each
+    titles: [chief compliance officer, general counsel, vice president compliance, vice president regulatory affairs]
+  - id: pc-service
+    name: Customer service leader
+    kind: Customer access
+    buyingRole: influences
+    responsibilities: Runs the contact center and support for agents.
+    measures: [Calls answered in time, Calls for each policy, Customers who renew]
+    problems:
+      - Most calls ask about a bill or a price increase
+      - Agents and customers call because they cannot see the status of a claim
+    challenges:
+      - The price increase is decided elsewhere, but this team explains it
+      - Staff use several screens for one question
+    opportunities:
+      - Send a clear explanation before the renewal bill
+      - Show claim status where customers and agents already look
+    titles: [vice president customer service, chief customer officer, director contact center, vice president customer experience]

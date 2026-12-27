@@ -14,8 +14,9 @@ create table if not exists personas (
   id text primary key, industryId text not null references industries(id), name text not null,
   kind text not null default '', buyingRole text not null, responsibilities text not null, measures text not null,
   problems text not null, titles text not null, challenges text not null default '[]', opportunities text not null default '[]',
-  notes text not null default '', editedOn text, archived integer not null default 0);
-create table if not exists practices (id text primary key, name text not null, summary text not null);
+  notes text not null default '', origin text not null default 'starter', reviewedOn text, editedOn text, archived integer not null default 0);
+create table if not exists practices (
+  id text primary key, name text not null, summary text not null, parentId text references practices(id));
 create table if not exists offerings (
   id text primary key, name text not null, problem text not null, personaIds text not null,
   signs text not null, keywords text not null, proof text not null, useful text not null,
@@ -109,6 +110,9 @@ const ADDED_COLUMNS: [table: string, column: string, definition: string][] = [
   ["personas", "notes", "text not null default ''"],
   ["personas", "editedOn", "text"],
   ["personas", "archived", "integer not null default 0"],
+  ["personas", "origin", "text not null default 'starter'"],
+  ["personas", "reviewedOn", "text"],
+  ["practices", "parentId", "text references practices(id)"],
   ["offerings", "practiceId", "text references practices(id)"],
   ["offerings", "industryIds", "text not null default '[]'"],
   ["offerings", "kinds", "text not null default '[]'"],

@@ -20,7 +20,7 @@ export function loadPacks(store: Store): void {
   // A wider industry must be in the database before the industries that are part of it.
   for (const sector of load(`packs/${SECTORS}`).sectors) save(store, "industries", { ...NO_DETAILS, ...sector });
   for (const file of readdirSync(join(ROOT, "packs")).filter((f) => f.endsWith(".yaml") && f !== SECTORS)) {
-    const { personas, ...industry } = load(`packs/${file}`);
+    const { personas, aliases: _, ...industry } = load(`packs/${file}`);
     save(store, "industries", { parentId: null, ...industry });
     for (const persona of personas) save(store, "personas", { challenges: [], opportunities: [], ...persona, industryId: industry.id });
   }
@@ -32,7 +32,7 @@ const NO_DETAILS = { parentId: null, departments: [], vocabulary: [], topics: []
 /** A record that a person changed in the app keeps those changes. */
 function save(store: Store, table: "industries" | "personas", { id, ...row }: any): void {
   const saved = store.find(table, id);
-  if (!saved) store.insert(table, { id, editedOn: null, ...(table === "personas" ? { notes: "", archived: false } : {}), ...row });
+  if (!saved) store.insert(table, { id, editedOn: null, ...(table === "personas" ? { notes: "", origin: "starter", reviewedOn: null, archived: false } : {}), ...row });
   else if (!saved.editedOn) store.update(table, id, row);
 }
 
@@ -41,6 +41,7 @@ function save(store: Store, table: "industries" | "personas", { id, ...row }: an
  * It adds the new sample records only while the invented firm is still in Setup.
  */
 export function upgradeCatalog(store: Store): void {
+  splitPractices(store);
   if (store.note(CATALOG)) return;
   const personas = store.all("personas");
   for (const o of store.all("offerings").filter((x) => x.industryIds.length === 0 && x.kinds.length === 0)) {
@@ -55,6 +56,46 @@ export function upgradeCatalog(store: Store): void {
   store.saveNote(CATALOG, today());
 }
 
+/** Prepares a database from version 0.4: smaller practice areas inside the sample ones, and the origin of each persona. */
+function splitPractices(store: Store): void {
+  if (store.note(LEVELS)) return;
+  const packs: { personas: T.Persona[] }[] = readdirSync(join(ROOT, "packs")).filter((f) => f.endsWith(".yaml") && f !== SECTORS).map((f) => load(`packs/${f}`));
+  const packed = new Set(packs.flatMap((x) => x.personas.map((p) => p.id)));
+  for (const p of store.all("personas")) if (!packed.has(p.id)) store.update("personas", p.id, { origin: "you", reviewedOn: p.editedOn });
+  // A persona that a person changed keeps the changes. It gets the wider name only if it still has the old one, and the new titles in addition to its own.
+  for (const { id, name, titles } of packs.flatMap((p) => p.personas)) {
+    const saved = store.find("personas", id);
+    if (!saved?.editedOn) continue;
+    store.update("personas", id, { name: saved.name === OLD_NAMES[id] ? name : saved.name, titles: [...new Set([...saved.titles, ...titles])], reviewedOn: saved.editedOn });
+  }
+  const { practices, offerings } = load("sample/firm.yaml");
+  for (const { parentId, ...practice } of practices.filter((p: T.Practice) => p.parentId && store.find("practices", p.parentId))) {
+    if (!store.find("practices", practice.id)) store.insert("practices", { ...practice, parentId });
+    // An offering that a person moved is not in the old practice area, so it stays where it is.
+    for (const o of offerings.filter((x: T.Offering) => x.practiceId === practice.id)) if (store.find("offerings", o.id)?.practiceId === parentId) store.update("offerings", o.id, { practiceId: practice.id });
+  }
+  store.saveNote(LEVELS, today());
+}
+
+const LEVELS = "levels";
+/** The names in version 0.4, which were single job titles. */
+const OLD_NAMES: Record<string, string> = {
+  "pbm-clinical": "Chief pharmacy officer",
+  "pbm-cio": "Chief information officer",
+  "pbm-cfo": "Chief financial officer",
+  "payer-medical": "Chief medical officer",
+  "payer-cio": "Chief information officer",
+  "payer-operations": "Chief operating officer",
+  "payer-cfo": "Chief financial officer",
+  "bank-coo": "Chief operating officer",
+  "bank-cfo": "Chief financial officer",
+  "bank-cio": "Chief information officer",
+  "bank-retail": "Head of retail banking",
+  "cno": "Chief nursing officer",
+  "cio": "Chief information officer",
+  "coo": "Chief operating officer",
+  "cfo": "Chief financial officer",
+};
 const CATALOG = "catalog";
 /** The personas that two sample offerings had before version 0.4. If they are the same, nobody changed them. */
 const OLD_PERSONAS: Record<string, string> = {
@@ -66,7 +107,7 @@ const OLD_PERSONAS: Record<string, string> = {
 /** Adds the sample practice areas, offerings and partners that are missing. */
 function loadCatalog(store: Store): void {
   const { practices, offerings, partners, joints } = load("sample/firm.yaml");
-  for (const practice of practices) if (!store.find("practices", practice.id)) store.insert("practices", practice);
+  for (const practice of practices) if (!store.find("practices", practice.id)) store.insert("practices", { parentId: null, ...practice });
   for (const offering of offerings) {
     const saved = store.find("offerings", offering.id);
     if (!saved) store.insert("offerings", { ...offering, archived: false });
@@ -85,6 +126,7 @@ export function loadSample(store: Store): void {
   store.saveSettings(firm.settings);
   loadCatalog(store);
   store.saveNote(CATALOG, today());
+  store.saveNote(LEVELS, today());
 
   const workflow = new Workflow(store, new LocalEngine());
   for (const entry of load("sample/companies.yaml").companies) loadCompany(workflow, entry);

@@ -1,0 +1,117 @@
+# A starter set. The app adds it only when a person chooses this industry in Personas.
+# It was written from general knowledge. No expert in this industry has checked it.
+id: utilities
+parentId: null
+name: Utilities
+aliases: [utility, utilities, electric utility, power company, energy, gas utility, water utility]
+summary: Companies that supply power, gas or water to an area. A regulator decides which costs they can put into customer bills.
+pressures:
+  - Demand from data centers and electric cars grows after years with little change
+  - Storms and fires damage the network more often
+  - Customers and regulators question each increase in the bill
+  - Many field workers can retire in the next years
+departments: [Field operations, Grid planning, Customer service, Regulatory affairs, Information technology, Finance]
+vocabulary: []
+topics:
+  - { name: Network, words: [grid, outage, transmission, substation, pipeline] }
+  - { name: Demand, words: [data center, load growth, electric vehicles] }
+  - { name: Regulation, words: [rate case, commission, rate increase] }
+  - { name: Weather, words: [storm, wildfire, resilience] }
+events: []
+personas:
+  - id: util-field
+    name: Field operations leader
+    kind: Front line
+    buyingRole: decides
+    responsibilities: Runs the crews that build, repair and restore the network.
+    measures: [Minutes without service, Work finished on plan, Injuries, Overtime]
+    problems:
+      - Crews arrive and cannot work because a permit or a part is missing
+      - After a storm, nobody has one correct picture of the damage
+    challenges:
+      - Emergency work always moves planned work to later
+      - Crews and outside contractors use different tools
+    opportunities:
+      - Check permits and parts two days before each job
+      - Agree on one damage picture before the storm season
+    titles: [vice president field operations, vice president distribution operations, head of field operations, director field operations, vice president electric operations, field operations manager]
+  - id: util-planning
+    name: Grid planning leader
+    kind: Operations
+    buyingRole: decides
+    responsibilities: Decides where and when to build new capacity.
+    measures: [Projects on time, Days to connect a new customer, Capacity margin]
+    problems:
+      - Large new customers wait years for a connection
+      - Forecasts change faster than the plan
+    challenges:
+      - Some requests for power are never built
+      - Permits and equipment take longer than construction
+    opportunities:
+      - Sort connection requests by how likely they are
+      - Order long-delay equipment before the final design
+    titles: [chief operating officer, vice president planning, vice president transmission, director grid planning, director transmission]
+  - id: util-customer
+    name: Customer operations leader
+    kind: Customer access
+    buyingRole: influences
+    responsibilities: Runs billing, the contact center and help for customers who cannot pay.
+    measures: [Calls answered in time, Billing errors, Unpaid bills]
+    problems:
+      - Calls increase after each price change or storm
+      - New meters gave more data, but the bills are not easier to read
+    challenges:
+      - The billing system is old, and each change is a project
+      - Rules about unpaid bills differ for each customer group
+    opportunities:
+      - Explain a higher bill before the customer calls
+      - Find customers who can get help, before the debt is large
+    titles: [vice president customer operations, chief customer officer, vice president customer service, director customer experience]
+  - id: util-regulatory
+    name: Regulatory leader
+    kind: Risk and compliance
+    buyingRole: can block
+    responsibilities: Presents costs and plans to the regulator.
+    measures: [Costs approved, Days to answer a data request, Open commitments]
+    problems:
+      - Staff search many teams for the answer to one question from the regulator
+      - A commitment from an old case is forgotten until the next one
+    challenges:
+      - Every document can become public
+      - The business wants speed, and the process has fixed dates
+    opportunities:
+      - Keep one list of commitments with an owner for each
+      - Reuse checked answers from the last case
+    titles: [vice president regulatory affairs, general counsel, director rates, vice president rates and regulatory, director regulatory affairs]
+  - id: util-cio
+    name: IT leader
+    kind: Technology
+    buyingRole: decides
+    responsibilities: Runs business systems and works with the teams that control the network.
+    measures: [System availability, Security findings, Project delivery]
+    problems:
+      - Control systems and office systems need different protection, but they now share data
+      - Meter data grows, and few teams use it
+    challenges:
+      - Security rules for the network are strict and are checked
+      - Large systems last for decades
+    opportunities:
+      - Choose two decisions that meter data must improve
+      - Map where control systems and office systems connect
+    titles: [chief information officer, chief technology officer, chief information security officer, vice president information technology, director information technology, head of information technology, director applications]
+  - id: util-cfo
+    name: Finance leader
+    kind: Finance
+    buyingRole: decides
+    responsibilities: Owns earnings, investment and the money raised for new projects.
+    measures: [Allowed return, Investment against plan, Cost for each customer]
+    problems:
+      - The company spends years before a cost can go into the bill
+      - Large investment and low bills are both public promises
+    challenges:
+      - The regulator can refuse a cost after the money is spent
+      - Interest rates change the cost of each project
+    opportunities:
+      - Connect each project to the evidence that the regulator will ask for
+      - Find operating savings that customers can see in the bill
+    titles: [chief financial officer, vice president finance, treasurer, controller, director finance, director financial planning]

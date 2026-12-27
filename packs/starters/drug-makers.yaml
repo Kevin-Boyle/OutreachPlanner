@@ -1,0 +1,117 @@
+# A starter set. The app adds it only when a person chooses this industry in Personas.
+# It was written from general knowledge. No expert in this industry has checked it.
+id: drug-makers
+parentId: healthcare-life-sciences
+name: Drug makers
+aliases: [pharma, pharmaceutical, pharmaceuticals, biotech, drug maker, drug company]
+summary: Companies that develop, test, make and sell medicines. A few products bring most of the revenue, and each one loses its patent protection on a known date.
+pressures:
+  - Large products lose patent protection, and new ones must replace the revenue
+  - Trials take longer because it is hard to find and keep patients
+  - Payers ask for more evidence before they cover a new drug
+  - Regulators inspect both the data and the factory
+departments: [Research, Clinical operations, Manufacturing, Regulatory affairs, Commercial, Information technology]
+vocabulary: []
+topics:
+  - { name: Trials, words: [clinical trial, enrollment, phase 3, trial sites] }
+  - { name: Products, words: [patent, approval, launch, pipeline] }
+  - { name: Manufacturing, words: [manufacturing site, batch, supply, inspection] }
+  - { name: Data and AI, words: [artificial intelligence, data platform, real-world data] }
+events: []
+personas:
+  - id: pharma-trials
+    name: Clinical trials leader
+    kind: Front line
+    buyingRole: decides
+    responsibilities: Runs clinical trials from the first site to the final data. Owns the schedule, the sites and the outside research firms.
+    measures: [Patients enrolled against plan, Days to open a site, Patients who leave the trial, Cost for each patient]
+    problems:
+      - Sites open late, and many of them enroll few patients
+      - Staff enter the same data in several systems
+    challenges:
+      - Hospitals that run the trials also have staff shortages
+      - A change to the protocol needs new approvals in each country
+    opportunities:
+      - Find the steps that delay the opening of a site
+      - Remove data requests that no analysis uses
+    titles: [head of clinical operations, vice president clinical operations, vice president clinical development, director clinical operations, clinical program director]
+  - id: pharma-it
+    name: IT leader
+    kind: Technology
+    buyingRole: decides
+    responsibilities: Runs research, manufacturing and business systems, and the data that moves between them.
+    measures: [System availability, Validation time for each release, Technology cost, Audit findings on systems]
+    problems:
+      - Each function bought its own data tools, so the same data exists in many places
+      - A small system change needs weeks of validation documents
+    challenges:
+      - Rules for validated systems make every change slow
+      - Research, manufacturing and sales teams each protect their own tools
+    opportunities:
+      - Set the amount of validation by the risk of each change
+      - Agree on one owner for each important data set
+    titles: [chief information officer, chief digital officer, vice president information technology, chief technology officer, director information technology, head of information technology, director applications]
+  - id: pharma-quality
+    name: Quality leader
+    kind: Risk and compliance
+    buyingRole: can block
+    responsibilities: Decides if a product can leave the factory. Answers to the inspectors.
+    measures: [Open deviations, Days to release a batch, Repeat inspection findings]
+    problems:
+      - Batches wait for the review of paper records
+      - The same deviation returns because the cause was not fixed
+    challenges:
+      - The quality team is busy with old cases when new ones arrive
+      - Production targets and quality review compete for the same days
+    opportunities:
+      - Review only the exceptions in a batch record
+      - Group old deviations by cause, and fix the largest group first
+    titles: [head of quality, vice president quality, chief quality officer, director quality assurance, head of quality assurance]
+  - id: pharma-supply
+    name: Manufacturing and supply leader
+    kind: Operations
+    buyingRole: decides
+    responsibilities: Runs the factories, the outside manufacturers and the supply of each product.
+    measures: [Orders delivered on time, Factory use, Stock levels, Cost of goods]
+    problems:
+      - One outside manufacturer makes a product that has no second source
+      - Demand after a launch is far from the forecast
+    challenges:
+      - It can take years to approve a new manufacturing site
+      - Outside manufacturers share limited data
+    opportunities:
+      - List the products with one source, and rank them by revenue at risk
+      - Plan the launch supply for three levels of demand
+    titles: [chief operating officer, vice president manufacturing, head of technical operations, vice president supply chain, chief supply chain officer, director manufacturing, plant manager]
+  - id: pharma-access
+    name: Market access leader
+    kind: Client accounts
+    buyingRole: influences
+    responsibilities: Agrees with payers on price, coverage and evidence.
+    measures: [Patients with coverage, Days from approval to coverage, Net price]
+    problems:
+      - Coverage arrives months after approval
+      - Doctors stop the prescription because the approval forms are long
+    challenges:
+      - Payers ask for evidence that the trial did not collect
+      - Medical, sales and access teams use different messages
+    opportunities:
+      - Agree on the payer evidence before the last trial starts
+      - Show where patients leave between prescription and first dose
+    titles: [head of market access, vice president market access, chief commercial officer, vice president payer strategy, director market access]
+  - id: pharma-cfo
+    name: Finance leader
+    kind: Finance
+    buyingRole: decides
+    responsibilities: Decides how much money goes to research, launches and savings.
+    measures: [Operating margin, Research spending as a share of revenue, Return on launches]
+    problems:
+      - Revenue falls quickly when a patent ends
+      - It is hard to stop a project after years of spending
+    challenges:
+      - Research results are uncertain until late
+      - Savings programs can delay the products that must replace the revenue
+    opportunities:
+      - Review all projects with the same questions twice a year
+      - Plan savings for a patent end two years before it
+    titles: [chief financial officer, vice president finance, controller, director finance, director financial planning]

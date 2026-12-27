@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { importContacts } from "../src/server/csv.ts";
+import { previewImport, saveImport } from "../src/server/csv.ts";
 import { addDays, addWeekdays, today } from "../src/server/dates.ts";
 import type { Engine } from "../src/server/engine.ts";
 import { LocalEngine } from "../src/server/engine-local.ts";
@@ -178,19 +178,22 @@ describe("calendar", () => {
 });
 
 describe("contacts from a file", () => {
-  it("adds good rows and explains the others", () => {
+  it("adds good rows and explains the others", async () => {
     const { workflow, store } = sample();
-    const result = importContacts(
-      workflow,
+    const { rows, newCompanies, skipped } = await previewImport(store, workflow.engine,
       `\uFEFFFirst Name,Last Name,Job Title,Company,Email,Opted out
 Ada,Quill,"VP, Nursing",Harbor Valley Health,ada@hv.example,
 Teodor,Lindqvist,VP,Harbor Valley Health,,
 Bo,Nix,CFO,Unknown Co,bo@u.example,
 Cy,Poe,CFO,Harbor Valley Health,not-an-address,
 Di,Rao,CFO,Harbor Valley Health,di@hv.example,yes`,
+      {},
     );
-    expect(result.added).toBe(2);
-    expect(result.skipped.map((s) => s.row)).toEqual([3, 4, 5]);
+    expect(skipped.map((x) => x.row)).toEqual([3, 5]);
+    expect(newCompanies).toEqual([{ name: "Unknown Co", people: 1, industryId: null }]);
+    expect(store.all("contacts", { name: "Ada Quill" })).toEqual([]);
+    expect(() => saveImport(workflow, { rows, newCompanies: [], remember: true })).toThrow(/Choose an industry for Unknown Co/);
+    expect(saveImport(workflow, { rows, newCompanies: [{ name: "Unknown Co", industryId: "banks" }], remember: true })).toMatchObject({ added: 3, companies: [{ name: "Unknown Co" }] });
     expect(store.all("contacts", { name: "Ada Quill" })[0]?.personaId).toBe("cno");
     expect(store.all("contacts", { name: "Di Rao" })[0]?.optedOut).toBe(true);
   });

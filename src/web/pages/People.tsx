@@ -8,7 +8,7 @@ import { Dialog, Empty, Factors, Field, Loading, Page, fullDay, plural, useActio
 export function People() {
   const { data, error, reload } = useData<T.Ranked[]>(useIndustryPath("/people"));
   const [params, setParams] = useSearchParams();
-  const [open, setOpen] = useState<"add" | "import" | null>(null);
+  const [open, setOpen] = useState<"add" | null>(null);
   if (!data) return <Loading error={error} />;
   const query = params.get("q") ?? "";
   const wanted = query.toLowerCase();
@@ -17,12 +17,11 @@ export function People() {
     <Page
       title="People"
       lead="Highest score first. People you must not contact now are at the end, whatever their score."
-      actions={<><button type="button" onClick={() => setOpen("import")}>Import a CSV file</button><button type="button" className="primary" onClick={() => setOpen("add")}>Add person</button></>}
+      actions={<><Link className="button" to="/people/import">Import a CSV file</Link><button type="button" className="primary" onClick={() => setOpen("add")}>Add person</button></>}
     >
       <input type="search" className="search" aria-label="Search people" placeholder="Name, title, company or place" value={query} onChange={(e) => setParams(e.target.value ? { q: e.target.value } : {}, { replace: true })} />
       {people.length ? <PeopleTable key={people.length === 1 ? people[0]!.contact.id : "all"} people={people} reload={reload} /> : <Empty>Nobody matches this search.</Empty>}
       {open === "add" && <AddPerson onClose={() => setOpen(null)} onAdded={reload} />}
-      {open === "import" && <ImportPeople onClose={() => setOpen(null)} onAdded={reload} />}
     </Page>
   );
 }
@@ -32,7 +31,7 @@ export function PeopleTable({ people, reload }: { people: T.Ranked[]; reload: ()
   return (
     <div className="scroll">
       <table className="people">
-        <thead><tr><th>Score</th><th>Person</th><th>Location</th><th>Best offering</th><th>Reason to write now</th><th><span className="hidden">Details</span></th></tr></thead>
+        <thead><tr><th>Score</th><th>Person</th><th>Persona</th><th>Location</th><th>Best offering</th><th>Reason to write now</th><th><span className="hidden">Details</span></th></tr></thead>
         <tbody>
           {people.map((r) => {
             const { contact } = r;
@@ -42,12 +41,13 @@ export function PeopleTable({ people, reload }: { people: T.Ranked[]; reload: ()
                 <tr className={r.hold ? "held" : ""}>
                   <td><b className="score">{r.score}</b></td>
                   <td><b>{contact.name}</b><small>{contact.title}, <Link to={`/companies/${r.company.id}`}>{r.company.name}</Link></small></td>
+                  <td>{r.persona ? <Link className="plain-link" to={`/personas/${r.persona.id}`}>{r.persona.name}</Link> : <span className="hold">Not linked</span>}</td>
                   <td><Place own={contact.location} company={r.company.location} /></td>
                   <td>{r.offering?.name ?? <span className="muted">None</span>}</td>
                   <td>{r.hold ? <span className="hold">{r.hold}</span> : (r.signal?.title ?? <span className="muted">No recent event</span>)}</td>
                   <td><button type="button" className="quiet" aria-expanded={isOpen} onClick={() => setOpenId(isOpen ? null : contact.id)}>{isOpen ? "Hide" : "Details"}</button></td>
                 </tr>
-                {isOpen && <tr className="details"><td colSpan={6}><Details ranked={r} reload={reload} /></td></tr>}
+                {isOpen && <tr className="details"><td colSpan={7}><Details ranked={r} reload={reload} /></td></tr>}
               </Fragment>
             );
           })}
@@ -170,28 +170,6 @@ export function AddPerson({ companyId, onClose, onAdded }: PersonForm) {
         <Field label="LinkedIn profile" hint="Optional"><input type="url" {...input("linkedin")} /></Field>
         <button className="primary" disabled={busy !== null}>Add person</button>
       </form>
-    </Dialog>
-  );
-}
-
-export function ImportPeople({ companyId, onClose, onAdded }: PersonForm) {
-  const { busy, run } = useAction();
-  const [result, setResult] = useState<{ added: number; skipped: { row: number; reason: string }[] } | null>(null);
-  return (
-    <Dialog title="Import a CSV file" onClose={onClose}>
-      <p>The file needs a name and a title{companyId ? "" : ", and a company that is already in your list"}. Email, LinkedIn, location (or city and state) and "do not contact" columns are optional.</p>
-      <Field label="File">
-        <input type="file" accept=".csv,text/csv" disabled={busy !== null} onChange={(e) => {
-          const file = e.target.files?.[0];
-          if (file) run("import", async () => { setResult(await call("POST", "/people/import", { csv: await file.text(), companyId })); await onAdded(); });
-        }} />
-      </Field>
-      {result && (
-        <div aria-live="polite">
-          <p><b>{plural(result.added, "person", "people")} added.</b> {result.skipped.length > 0 && `${plural(result.skipped.length, "row")} left out:`}</p>
-          <ul className="plain">{result.skipped.map((s) => <li key={s.row}><small>Row {s.row}: {s.reason}</small></li>)}</ul>
-        </div>
-      )}
     </Dialog>
   );
 }

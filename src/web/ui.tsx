@@ -165,6 +165,9 @@ export function IndustryOptions({ only }: { only?: (industry: T.Industry) => boo
   ));
 }
 
+/** Options for a select of practice areas, with narrower ones indented. */
+export const PracticeOptions = () => tree(useReference().reference.practices).map(({ industry: p, level }) => <option key={p.id} value={p.id}>{"\u00a0\u00a0\u00a0".repeat(level)}{p.name}</option>);
+
 /** Options for a select of offerings, in a group for each practice area. */
 export function OfferingOptions({ offerings }: { offerings: T.Offering[] }) {
   const { reference } = useReference();
@@ -173,7 +176,7 @@ export function OfferingOptions({ offerings }: { offerings: T.Offering[] }) {
   const loose = options(null);
   return (
     <>
-      {reference.practices.map((p) => {
+      {tree(reference.practices).map(({ industry: p }) => {
         const found = options(p.id);
         return found.length > 0 && <optgroup key={p.id} label={p.name}>{found}</optgroup>;
       })}

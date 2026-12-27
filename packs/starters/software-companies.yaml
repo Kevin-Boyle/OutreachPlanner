@@ -1,0 +1,117 @@
+# A starter set. The app adds it only when a person chooses this industry in Personas.
+# It was written from general knowledge. No expert in this industry has checked it.
+id: software-companies
+parentId: null
+name: Software companies
+aliases: [software, saas, technology company, tech company, tech companies]
+summary: Companies that sell software, usually by subscription. Revenue depends on new customers and on the ones that renew.
+pressures:
+  - New sales take longer because more people must approve them
+  - Investors want profit and not only growth
+  - Customers ask for AI features and for proof that they are safe
+  - The cost of cloud services grows with use
+departments: [Engineering, Product, Sales, Customer success, Security, Finance]
+vocabulary: []
+topics:
+  - { name: Growth, words: [annual recurring revenue, new customers, net retention, churn] }
+  - { name: Product, words: [launch, roadmap, artificial intelligence, integration] }
+  - { name: Cost, words: [cloud cost, layoffs, gross margin] }
+  - { name: Security, words: [breach, SOC 2, security review] }
+events: []
+personas:
+  - id: saas-engineering
+    name: Engineering leader
+    kind: Technology
+    buyingRole: decides
+    responsibilities: Leads the teams that build and run the product.
+    measures: [Release frequency, Incidents, Work delivered on plan, Cloud cost]
+    problems:
+      - Old parts of the product slow down every new feature
+      - Senior engineers spend their time on incidents and reviews
+    challenges:
+      - Sales promises features to win one large customer
+      - The benefit of repair work is hard to show
+    opportunities:
+      - Show how many days each old part adds to new work
+      - Share incident work so that it does not stay with the same people
+    titles: [chief technology officer, vice president engineering, head of engineering, chief architect, director engineering]
+  - id: saas-product
+    name: Product leader
+    kind: Digital tools
+    buyingRole: decides
+    responsibilities: Decides what to build and why.
+    measures: [Use of new features, Customers who renew, Time from idea to release]
+    problems:
+      - Many features go live, and few customers use them
+      - Each large customer asks for something different
+    challenges:
+      - Sales, support and leaders each have an urgent list
+      - Usage data does not explain why people stop
+    opportunities:
+      - Stop or improve the features with the lowest use
+      - Speak with ten customers who left
+    titles: [chief product officer, vice president product, head of product, director product]
+  - id: saas-success
+    name: Customer success leader
+    kind: Customer access
+    buyingRole: influences
+    responsibilities: Keeps customers using the product, so that they renew.
+    measures: [Customers who renew, Growth in existing accounts, Days to first use]
+    problems:
+      - The team learns about a problem when the customer cancels
+      - New customers wait weeks before they get value
+    challenges:
+      - One person supports too many accounts
+      - Product, support and billing data are in different tools
+    opportunities:
+      - Find the first signs before a customer leaves
+      - Reduce the steps from contract to first use
+    titles: [chief customer officer, vice president customer success, head of customer success, director customer success]
+  - id: saas-sales
+    name: Sales leader
+    kind: Client accounts
+    buyingRole: decides
+    responsibilities: Owns new revenue and the sales team.
+    measures: [Revenue against target, Offers that become contracts, Months to close]
+    problems:
+      - Deals stop at the security or purchasing review
+      - Most of the revenue comes from a few people in the team
+    challenges:
+      - Sellers write their own notes, so the forecast is a guess
+      - Buyers research alone before they speak with anyone
+    opportunities:
+      - Prepare the security answers before the buyer asks
+      - Write down what the best sellers do in the first call
+    titles: [chief revenue officer, vice president sales, head of sales, director sales]
+  - id: saas-security
+    name: Security leader
+    kind: Risk and compliance
+    buyingRole: can block
+    responsibilities: Protects customer data and answers the questions of customers about it.
+    measures: [Open findings, Days to answer a security review, Incidents]
+    problems:
+      - The team answers the same customer questions again and again
+      - New AI features use customer data before a review
+    challenges:
+      - Security sees a feature after it is built
+      - Each customer has a different form
+    opportunities:
+      - Keep one set of checked answers for customers
+      - Add a short data review to the design step
+    titles: [chief information security officer, vice president security, head of security, director security, security manager]
+  - id: saas-cfo
+    name: Finance leader
+    kind: Finance
+    buyingRole: decides
+    responsibilities: Owns the plan, the cash and the path to profit.
+    measures: [Revenue growth, Gross margin, Months of cash]
+    problems:
+      - Cloud cost grows faster than revenue
+      - The revenue forecast changes in the last week of the quarter
+    challenges:
+      - Engineering decides most of the cloud cost
+      - Contracts have many special terms
+    opportunities:
+      - Show cloud cost for each customer
+      - Compare the forecast each week with what customers did
+    titles: [chief financial officer, vice president finance, vice president revenue operations, controller, director finance, director financial planning]

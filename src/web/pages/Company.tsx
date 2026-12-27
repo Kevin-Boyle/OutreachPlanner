@@ -4,7 +4,7 @@ import { leaves } from "../../shared/catalog.ts";
 import type * as T from "../../shared/types.ts";
 import { type CompanyView, type PassageView, type Reference, call, useData } from "../api.ts";
 import { Dialog, Empty, Field, Fit, IndustryOptions, Loading, Page, Quote, dollars, fullDay, plural, shortDay, useAction, useReference } from "../ui.tsx";
-import { AddPerson, ImportPeople, PeopleTable } from "./People.tsx";
+import { AddPerson, PeopleTable } from "./People.tsx";
 
 const TABS = ["research", "matches", "news", "people", "sources"] as const;
 const STAGE: Record<T.JointStage, string> = { idea: "Joint idea", agreed: "Joint offer agreed", selling: "Selling together" };
@@ -343,13 +343,12 @@ function News({ data, reload }: { data: CompanyView; reload: () => Promise<void>
 }
 
 function CompanyPeople({ company, people, reload }: { company: T.Company; people: T.Ranked[]; reload: () => Promise<void> }) {
-  const [open, setOpen] = useState<"add" | "import" | null>(null);
+  const [open, setOpen] = useState<"add" | null>(null);
   return (
     <>
-      <div className="row"><button type="button" onClick={() => setOpen("add")}>Add person</button><button type="button" onClick={() => setOpen("import")}>Import a CSV file</button></div>
+      <div className="row"><button type="button" onClick={() => setOpen("add")}>Add person</button><Link className="button" to={`/people/import?company=${company.id}`}>Import a CSV file</Link></div>
       {people.length ? <PeopleTable people={people} reload={reload} /> : <Empty>No people at this company yet.</Empty>}
       {open === "add" && <AddPerson companyId={company.id} onClose={() => setOpen(null)} onAdded={reload} />}
-      {open === "import" && <ImportPeople companyId={company.id} onClose={() => setOpen(null)} onAdded={reload} />}
     </>
   );
 }

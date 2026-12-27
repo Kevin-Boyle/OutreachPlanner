@@ -88,9 +88,9 @@ export function decide(store: Store, talkId: string, suggestionId: string, accep
   });
 }
 
-function apply(store: Store, { subject, subjectId }: T.Talk, change: T.Change): void {
+function apply(store: Store, { subject, subjectId, author }: T.Talk, change: T.Change): void {
   if (change.kind === "persona") {
-    store.insert("personas", { ...change.draft, industryId: subjectId, notes: "", editedOn: today(), archived: false });
+    store.insert("personas", { ...change.draft, industryId: subjectId, notes: "", origin: author === "claude" ? "claude" : "you", reviewedOn: today(), editedOn: today(), archived: false });
   } else if (change.kind === "industry") {
     store.insert("industries", { ...change.draft, parentId: subjectId, vocabulary: [], events: [], editedOn: today() });
   } else if (change.kind === "offering") {

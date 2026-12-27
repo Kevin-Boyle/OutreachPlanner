@@ -5,6 +5,7 @@
 id: healthcare-providers
 parentId: healthcare-life-sciences
 name: Healthcare providers
+aliases: [provider, providers, hospital, hospitals, health system, health systems, healthcare provider, clinic, clinics, physician group]
 summary: >-
   Hospitals, health systems and physician groups. Most revenue comes from insurers, Medicare and
   Medicaid. Many are nonprofit, so they publish a Form 990 and a community health needs assessment
@@ -52,7 +53,7 @@ events:
     lastsDays: 120
 personas:
   - id: cno
-    name: Chief nursing officer
+    name: Nursing leader
     kind: Front line
     buyingRole: decides
     responsibilities: Runs nursing across all units. Owns staffing, retention and quality of care at the bedside.
@@ -66,9 +67,9 @@ personas:
     opportunities:
       - Move admission, discharge and education work to remote nurses
       - Measure time returned to the bedside, so that the finance team accepts the result
-    titles: [chief nursing officer, chief nurse executive, vice president nursing, vice president patient care services]
+    titles: [chief nursing officer, chief nurse executive, vice president nursing, vice president patient care services, director nursing, associate chief nursing officer, nurse manager]
   - id: cio
-    name: Chief information officer
+    name: IT leader
     kind: Technology
     buyingRole: decides
     responsibilities: Runs clinical and business systems, data, security and technology spending.
@@ -82,7 +83,7 @@ personas:
     opportunities:
       - Decide which duplicate systems to keep, and in what order
       - Give departments one short way to ask for a new tool
-    titles: [chief information officer, chief digital officer, vice president information technology, chief digital and information officer]
+    titles: [chief information officer, chief digital officer, vice president information technology, chief digital and information officer, director information technology, head of information technology, director applications, chief technology officer]
   - id: patient-access
     name: Patient access leader
     kind: Customer access
@@ -100,7 +101,7 @@ personas:
       - Show the cost of unused appointments to clinic leaders
     titles: [vice president patient access, director patient access, vice president access, director contact center, vice president consumer experience]
   - id: coo
-    name: Chief operating officer
+    name: Hospital operations leader
     kind: Operations
     buyingRole: decides
     responsibilities: Runs hospitals and clinics day to day. Owns capacity, throughput and cost.
@@ -114,9 +115,9 @@ personas:
     opportunities:
       - Give one team the whole path from admission to discharge
       - Set a review that keeps projects going after the first months
-    titles: [chief operating officer, president hospital operations, vice president operations, hospital president]
+    titles: [chief operating officer, president hospital operations, vice president operations, hospital president, director operations, hospital administrator]
   - id: cfo
-    name: Chief financial officer
+    name: Finance leader
     kind: Finance
     buyingRole: decides
     responsibilities: Owns financial results, contracts with insurers and capital spending.
@@ -130,7 +131,7 @@ personas:
     opportunities:
       - Build one set of numbers that finance and clinical teams both use
       - Forecast contract income each month
-    titles: [chief financial officer, vice president finance, vice president revenue cycle]
+    titles: [chief financial officer, vice president finance, vice president revenue cycle, controller, director finance, director financial planning, director revenue cycle]
   - id: cmio
     name: Clinical informatics leader
     kind: Digital tools

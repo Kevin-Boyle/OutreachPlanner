@@ -1,6 +1,7 @@
 id: banks
 parentId: financial-services
 name: Banks and credit unions
+aliases: [bank, banks, banking, credit union, credit unions]
 summary: >-
   Community and regional banks and credit unions. Most income comes from the difference between what
   loans earn and what deposits cost. Public banks file a 10-K, and all of them answer to an examiner.
@@ -48,7 +49,7 @@ events:
     lastsDays: 240
 personas:
   - id: bank-coo
-    name: Chief operating officer
+    name: Operations leader
     kind: Operations
     buyingRole: decides
     responsibilities: Runs payments, loan and deposit operations, and large changes across the bank.
@@ -62,9 +63,9 @@ personas:
     opportunities:
       - Map one process from start to end and remove the steps that repeat
       - Choose fewer projects and finish them
-    titles: [chief operating officer, vice president operations, director operations]
+    titles: [chief operating officer, vice president operations, director operations, head of operations, director branch operations]
   - id: bank-cfo
-    name: Chief financial officer
+    name: Finance leader
     kind: Finance
     buyingRole: decides
     responsibilities: Owns financial results, funding cost and spending.
@@ -78,9 +79,9 @@ personas:
     opportunities:
       - Review technology contracts a year before they renew
       - Track merger savings by system and by date
-    titles: [chief financial officer, vice president finance]
+    titles: [chief financial officer, vice president finance, controller, director finance, director financial planning, treasurer]
   - id: bank-cio
-    name: Chief information officer
+    name: IT leader
     kind: Technology
     buyingRole: decides
     responsibilities: Runs the core system, security, data and technology vendors.
@@ -94,9 +95,9 @@ personas:
     opportunities:
       - Decide what to change around the core system without waiting for it
       - Make one list of vendors, contracts and owners
-    titles: [chief information officer, chief technology officer, vice president information technology]
+    titles: [chief information officer, chief technology officer, vice president information technology, director information technology, head of information technology, director applications]
   - id: bank-retail
-    name: Head of retail banking
+    name: Retail banking leader
     kind: Front line
     buyingRole: decides
     responsibilities: Runs branches, consumer products and local sales.
@@ -110,7 +111,7 @@ personas:
     opportunities:
       - Move routine work out of the branch
       - Contact new customers before a promotional rate ends
-    titles: [head retail banking, vice president retail banking, chief retail officer, chief banking officer]
+    titles: [head retail banking, vice president retail banking, chief retail officer, chief banking officer, director retail banking, regional manager retail banking]
   - id: bank-service
     name: Contact center leader
     kind: Customer access
