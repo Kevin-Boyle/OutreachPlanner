@@ -106,7 +106,7 @@ The report compares replies by reason to write, length of email, offering and ro
 
 ## Where the project stands
 
-This is a working application with invented sample data. No company has used it for real outreach yet. The parts that need Claude are tested only against simulated answers, and connecting a real mailbox has not been tested. Without Claude, matching uses keywords and is weak: it chose correctly in 3 of 10 test cases. The personas and industry notes were written from general knowledge, and no expert has checked them, so treat them as a first draft.
+This is a working application with invented sample data. No company has used it for real outreach yet. The parts that need Claude are tested only against simulated answers, and connecting a real mailbox has not been tested. The credential store is tested on Linux, and not yet on Mac or Windows. Without Claude, matching uses keywords and is weak: it chose correctly in 3 of 10 test cases. The personas and industry notes were written from general knowledge, and no expert has checked them, so treat them as a first draft.
 
 ## Try it
 
@@ -136,12 +136,14 @@ A good path through the sample:
 
 Without a key, research uses keywords and drafts use templates. With Claude, the app reads the text and writes the drafts.
 
+Sign in with the [`ant` command](https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart), which needs no key, or save an API key:
+
 ```sh
-ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
-cp .env.example .env
+ant auth login             # then copy .env.example to .env and set USE_CLAUDE=1
+npm run connect claude     # or: asks for a key, checks it and saves it
 ```
 
-If you sign in with `ant`, set `USE_CLAUDE=1` in `.env`. The default model is Claude Opus 5.6, which requires 30-day data retention. If a safety filter stops a request, the API can answer with another Claude model. The app records the cost of each request and stops at a monthly limit that you set.
+The key goes to the credential store of your computer, not to a file. The default model is Claude Opus 5.6, which requires 30-day data retention. If a safety filter stops a request, the API can answer with another Claude model. The app records the cost of each request and stops at a monthly limit that you set.
 
 The company text, your offerings, your personas with your notes, and the name and title of each person go to the Claude API. When you import a file, the job titles that no persona lists also go there, without the names. Email addresses do not.
 
@@ -149,19 +151,31 @@ The company text, your offerings, your personas with your notes, and the name an
 
 The app can send approved email from your own account and find the replies. Without this, you copy the text and record what you sent.
 
-For Gmail, turn on 2-step verification, make an [app password](https://support.google.com/accounts/answer/185833), and put both values in `.env`:
-
 ```sh
-MAIL_USER=you@yourfirm.example
-MAIL_PASSWORD=your app password
+npm run connect mail
 ```
 
-For another provider, also set the SMTP and IMAP hosts. Some companies turn off this kind of access, so ask your administrator if the sign-in fails.
+The command asks for your address and password in the terminal, checks the sign-in, and saves both in the credential store of your computer. What you type for the password does not appear on the screen.
+
+For Gmail, turn on 2-step verification and make an [app password](https://support.google.com/accounts/answer/185833) first. An app password gives access to the whole mailbox, and you can cancel it at any time in your Google account. For another provider, the command asks for the SMTP and IMAP servers. Some companies turn off this kind of access, so ask your administrator if the sign-in fails. Microsoft 365 [does not accept a password from an app that reads mail](https://learn.microsoft.com/exchange/clients-and-mobile-in-exchange-online/deprecation-of-basic-authentication-exchange-online), so it does not work with this app yet.
 
 - An email leaves only when you select **Send now** on a message that you approved. Nothing is sent on a schedule.
 - While the app is open, it reads new mail every ten minutes. It saves only mail that answers one of your messages, and it does not change your inbox.
 - A reply stops the sequence at once, and you say what the reply means. "No thanks", "unsubscribe" and similar replies are obeyed without you.
 - If the connection breaks at the moment of sending, the app does not guess. It asks you to look in your Sent folder, so nobody gets the same email twice.
+
+## Security
+
+The app is made for one person on their own computer.
+
+- **Passwords and keys** are in the Mac Keychain, the Windows Credential Manager or the Linux system keyring. They are never in a file, in the database or in the browser. `npm run connect` shows what is connected, and `npm run connect remove mail` removes it. Other programs that run under your user account can possibly read the credential store too.
+- **An older version kept them in `.env`.** The app no longer reads them from there. `npm run connect move` puts them in the credential store and deletes the lines from the file.
+- **On a computer without a credential store,** a password manager or a server can supply `ANTHROPIC_API_KEY`, `MAIL_USER` and `MAIL_PASSWORD` as environment variables for one run.
+- **Access.** The app has no sign-in. It accepts connections only from the same computer, and refuses requests from other websites. Other people who use the same computer at the same time can open it. Do not put it on a server or open its port to a network.
+- **Your data** is in `data/planner.db`, which only your user account can read. The file is not encrypted, so turn on disk encryption, such as FileVault or BitLocker.
+- **Text from other people,** such as reports, headlines and imported files, is marked as untrusted when it goes to Claude. This lowers the risk that hidden instructions change a draft, but does not remove it. Read each message before you approve it. A link in a draft gives a warning.
+
+To report a security problem, open an issue that asks for a private contact. Do not describe the problem in the issue.
 
 ## How it decides
 
@@ -212,7 +226,7 @@ You can develop a persona, an offering or an industry in a conversation. Claude 
 - It does not know public holidays. It plans on every weekday, so move a touch that falls on one.
 - The calendar export is a copy. If the plan changes, export it again.
 - It does not find contacts. You add them by hand or from a CSV file.
-- It has no sign-in. It answers only requests from your own computer, and all data stays in `data/planner.db`.
+- It has no sign-in. It answers only requests from your own computer, and your data stays in `data/planner.db`.
 - It is not legal advice. The app adds a postal address and an opt-out line to each email, but you are responsible for the rules that apply to you.
 
 ## How well does matching work?

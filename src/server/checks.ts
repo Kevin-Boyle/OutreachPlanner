@@ -49,6 +49,9 @@ export function checkMessage({ message, passages, offerings, others, company }: 
   if (message.channel === "email" && !message.subject.trim()) add("block", "No subject", "An email needs a subject.");
   if (/\[[^\]]+\]|\{[^}]*\}|\bTODO\b/i.test(text)) add("block", "Unfinished text", "A placeholder is still in the message.");
 
+  // The text of a public document can try to put a link in a draft.
+  for (const [link] of text.matchAll(/\b(?:https?:\/\/|www\.)[^\s<>"]+/gi)) add("warn", "Link", `Make sure that you know where this goes: ${link}`);
+
   const lower = normalise(text).toLowerCase();
   for (const phrase of GENERIC) if (lower.includes(phrase)) add("warn", "Common phrase", `"${phrase}" appears in many cold messages.`);
 

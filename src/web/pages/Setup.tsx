@@ -10,7 +10,11 @@ export function Setup() {
   return (
     <Page title="Setup" lead="Who you are, how you write, and the limits the planner must respect.">
       <p className="connection">
-        {reference.mailAddress ? <><b>Mail is connected</b> as {reference.mailAddress}. An email leaves only when you select "Send now".</> : <><b>Mail is not connected.</b> Add MAIL_USER and MAIL_PASSWORD to the .env file, then start the planner again.</>}
+        {reference.mailAddress ? <><b>Mail is connected</b> as {reference.mailAddress}. An email leaves only when you select "Send now".</> : <><b>Mail is not connected.</b> In a terminal, stop the planner, run <code>npm run connect mail</code>, then start it again.</>}
+      </p>
+      <p className="connection">
+        {reference.engine === "claude" ? <><b>Claude is connected.</b> It uses {reference.model}.</> : <><b>Claude is not connected.</b> To save a key, run <code>npm run connect claude</code>.</>}
+        {" "}Passwords and keys stay in this computer's credential store. This page never asks for them.
       </p>
       <SettingsForm initial={reference.settings} />
     </Page>

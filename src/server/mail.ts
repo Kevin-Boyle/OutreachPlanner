@@ -43,20 +43,6 @@ export interface MailConfig {
   imapPort: number;
 }
 
-/** Reads the settings from the environment. The password is never stored in the database or sent to the browser. */
-export function mailConfig(env: NodeJS.ProcessEnv = process.env): MailConfig | null {
-  const { MAIL_USER: user, MAIL_PASSWORD: password } = env;
-  if (!user || !password) return null;
-  return {
-    user,
-    password,
-    smtpHost: env.SMTP_HOST || "smtp.gmail.com",
-    smtpPort: Number(env.SMTP_PORT || 465),
-    imapHost: env.IMAP_HOST || "imap.gmail.com",
-    imapPort: Number(env.IMAP_PORT || 993),
-  };
-}
-
 const MAX_MAILS = 500;
 const MAX_BYTES = 200_000;
 
@@ -75,12 +61,41 @@ export class ServerMailbox implements Mailbox {
     this.allowPlain = allowPlain;
   }
 
-  async send(mail: OutgoingMail): Promise<void> {
+  private smtp() {
     const { smtpHost: host, smtpPort: port, user, password } = this.config;
-    const transport = createTransport({
+    return createTransport({
       host, port, secure: port === 465, requireTLS: !this.allowPlain, ignoreTLS: this.allowPlain,
       auth: { user, pass: password }, connectionTimeout: 20_000, socketTimeout: 60_000,
     });
+  }
+
+  private imap() {
+    const { imapHost: host, imapPort: port, user, password } = this.config;
+    // Without `doSTARTTLS`, the password can go to the server without encryption.
+    const client = new ImapFlow({ host, port, secure: port === 993, ...(port === 993 ? {} : { doSTARTTLS: true }), auth: { user, pass: password }, logger: false });
+    client.on("error", () => {}); // The awaited calls also reject, so this error is not lost.
+    return client;
+  }
+
+  /** Signs in to both servers. It does not send or read mail. */
+  async check(): Promise<void> {
+    const [transport, client] = [this.smtp(), this.imap()];
+    try {
+      await transport.verify();
+      await client.connect();
+    } catch (error) {
+      const { code, authenticationFailed } = error as { code?: string; authenticationFailed?: boolean };
+      if (code === "EAUTH" || authenticationFailed) throw new Refused("The mail server refused the address or the password. Nothing was saved.");
+      throw new Refused(`The mail server could not be used: ${(error as Error).message}. Nothing was saved.`);
+    } finally {
+      transport.close();
+      client.close();
+    }
+  }
+
+  async send(mail: OutgoingMail): Promise<void> {
+    const { user } = this.config;
+    const transport = this.smtp();
     try {
       await transport.sendMail({
         messageId: mail.mailId,
@@ -102,9 +117,7 @@ export class ServerMailbox implements Mailbox {
   }
 
   async since(day: string): Promise<IncomingMail[]> {
-    const { imapHost: host, imapPort: port, user, password } = this.config;
-    const client = new ImapFlow({ host, port, secure: port === 993, auth: { user, pass: password }, logger: false });
-    client.on("error", () => {}); // The awaited calls below also reject, so this error is not lost.
+    const client = this.imap();
     try {
       await client.connect();
       const lock = await client.getMailboxLock("INBOX", { readOnly: true });
@@ -150,7 +163,7 @@ export async function parseMail(source: Buffer | string): Promise<IncomingMail> 
 
 export const isBounceSender = (from: string) => /^(mailer-daemon|postmaster)@/i.test(from);
 
-const OPT_OUT = /^\W*(no,? thanks?|no thank you|unsubscribe|(please )?stop(?=\s*[.!]*\s*(\n|$))|opt[ -]?out|remove me|take me off|(please )?(do not|don't|stop) (contact(ing)?|e-?mail(ing)?|writ(e|ing))|please (unsubscribe|remove me|take me off))(\b|$)/i;
+const OPT_OUT = /^\W*(no,? thanks?|no thank you|unsubscribe|(please )?stop(?=[ \t\r.!]*(\n|$))|opt[ -]?out|remove me|take me off|(please )?(do not|don't|stop) (contact(ing)?|e-?mail(ing)?|writ(e|ing))|please (unsubscribe|remove me|take me off))(\b|$)/i;
 
 export function mailKind(mail: IncomingMail): "reply" | "automatic" | "bounce" | "opt-out" {
   if (isBounceSender(mail.from)) {

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { mkdirSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type * as T from "../shared/types.ts";
@@ -199,8 +199,10 @@ export class Store {
   readonly sql: DatabaseSync;
 
   constructor(path: string) {
-    if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
+    if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
     this.sql = new DatabaseSync(path);
+    // The database has names, email addresses and notes, so other users of the computer must not read it.
+    for (const file of [path, `${path}-wal`, `${path}-shm`]) if (existsSync(file)) chmodSync(file, 0o600);
     this.sql.exec("pragma foreign_keys = on; pragma journal_mode = wal;");
     this.sql.exec(SCHEMA);
     for (const [table, column, definition] of ADDED_COLUMNS) {

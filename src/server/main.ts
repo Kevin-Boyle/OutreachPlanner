@@ -1,14 +1,17 @@
+import { secretsInFile } from "./env.ts";
 import { join } from "node:path";
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
 import { upgradeCampaigns } from "./campaigns.ts";
 import { checkInbox, createApi } from "./api.ts";
-import { Claude, MODEL, claudeIsConfigured } from "./claude.ts";
+import { MODEL, connectClaude } from "./claude.ts";
 import { Store } from "./db.ts";
 import { ClaudeEngine } from "./engine-claude.ts";
 import { LocalEngine } from "./engine-local.ts";
-import { ServerMailbox, mailConfig } from "./mail.ts";
+import { pageHeaders } from "./guard.ts";
+import { ServerMailbox } from "./mail.ts";
+import { SystemStore, readConnections } from "./secrets.ts";
 import { loadHistory, loadPacks, loadSample, upgradeCatalog } from "./seed.ts";
 import { Watch } from "./watch.ts";
 import { Workflow } from "./workflow.ts";
@@ -24,14 +27,20 @@ if (isNew && process.env.SAMPLE !== "0") {
 }
 upgradeCatalog(store);
 upgradeCampaigns(store);
-const engine = claudeIsConfigured() ? new ClaudeEngine(new Claude(store)) : new LocalEngine();
+
+const secrets = await readConnections(new SystemStore()).catch((error: Error) => {
+  console.error(`${error.message} Mail and Claude are not connected.`);
+  return { claudeKey: null, mail: null };
+});
+const claude = connectClaude(store, secrets.claudeKey);
+const engine = claude ? new ClaudeEngine(claude) : new LocalEngine();
 
 const workflow = new Workflow(store, engine);
-const config = mailConfig();
-const mailbox = config ? new ServerMailbox(config) : null;
+const mailbox = secrets.mail ? new ServerMailbox(secrets.mail) : null;
 const watch = new Watch(store);
 
 const app = new Hono();
+app.use(pageHeaders);
 app.route("/", createApi(workflow, { mailbox, watch }));
 app.use("*", serveStatic({ root: join(root, "dist") }));
 app.get("*", serveStatic({ path: join(root, "dist/index.html") }));
@@ -41,6 +50,7 @@ serve({ fetch: app.fetch, port, hostname: "127.0.0.1" }, () => {
   console.log(`Outreach planner: http://localhost:${port}`);
   console.log(engine.name === "claude" ? `Research and drafts: ${MODEL}` : "Research and drafts: keyword search and templates (no Claude key is set)");
   console.log(mailbox ? `Mail: ${mailbox.address}. Nothing is sent until you select Send.` : "Mail: not connected");
+  if (secretsInFile.length > 0) console.log(`\n${secretsInFile.join(" and ")} in .env: not used, because a file is not a safe place. Run "npm run connect move".`);
 });
 
 const INBOX_MINUTES = 10;

@@ -1,10 +1,12 @@
+import "../src/server/env.ts";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parse } from "yaml";
-import { Claude, claudeIsConfigured, spentThisMonth } from "../src/server/claude.ts";
+import { connectClaude, spentThisMonth } from "../src/server/claude.ts";
 import { Store } from "../src/server/db.ts";
 import { ClaudeEngine } from "../src/server/engine-claude.ts";
 import { LocalEngine } from "../src/server/engine-local.ts";
+import { SystemStore, readConnections } from "../src/server/secrets.ts";
 import { loadPacks, loadSample } from "../src/server/seed.ts";
 import { Workflow } from "../src/server/workflow.ts";
 
@@ -15,7 +17,8 @@ const cases: Case[] = parse(readFileSync(join(import.meta.dirname, "cases.yaml")
 const store = new Store(":memory:");
 loadPacks(store);
 loadSample(store);
-const engine = claudeIsConfigured() ? new ClaudeEngine(new Claude(store)) : new LocalEngine();
+const claude = connectClaude(store, (await readConnections(new SystemStore()).catch(() => null))?.claudeKey ?? null);
+const engine = claude ? new ClaudeEngine(claude) : new LocalEngine();
 const workflow = new Workflow(store, engine);
 
 let correct = 0;

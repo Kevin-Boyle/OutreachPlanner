@@ -1,4 +1,5 @@
 import { type Context, Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
 import { pathTo, within } from "../shared/catalog.ts";
 import { tidyPlace } from "../shared/places.ts";
@@ -14,6 +15,7 @@ import { decide, talk, talksAbout } from "./develop.ts";
 import { addPersona, chatPrompt, discover, missing, quickPersona, readChat, startersLeft } from "./discover.ts";
 import { mentions } from "./engine-local.ts";
 import { sentences } from "./evidence.ts";
+import { onlyThisComputer } from "./guard.ts";
 import { calendarItems, toCalendarFile } from "./ics.ts";
 import { propose } from "./propose.ts";
 import { buildReport, nextActions } from "./report.ts";
@@ -23,7 +25,7 @@ import type { Mailbox } from "./mail.ts";
 import { Watch } from "./watch.ts";
 import type { Workflow } from "./workflow.ts";
 
-const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+const MAX_REQUEST_BYTES = 20_000_000;
 const text = (max = 400) => z.string().trim().max(max);
 const day = z.string().refine(isDay, "Use a date in the form YYYY-MM-DD.");
 const webAddress = text(500).refine((v) => v === "" || /^https?:\/\//i.test(v), "A link starts with https://");
@@ -116,17 +118,8 @@ export function createApi(workflow: Workflow, { mailbox = null, watch = new Watc
   const { store, engine } = workflow;
   const app = new Hono().basePath("/api");
 
-  // The app has no sign-in, so it answers only this computer. The checks stop other websites that are open in the browser.
-  app.use(async (c, next) => {
-    const host = (c.req.header("host") ?? new URL(c.req.url).host).replace(/:\d+$/, "");
-    const origin = c.req.header("origin");
-    if (!LOCAL_HOSTS.has(host) || (origin && !LOCAL_HOSTS.has(new URL(origin).hostname))) {
-      return c.json({ error: "This address is not allowed." }, 403);
-    }
-    const isJson = c.req.header("content-type")?.startsWith("application/json");
-    if (c.req.method !== "GET" && !isJson) return c.json({ error: "Send JSON." }, 415);
-    await next();
-  });
+  app.use(onlyThisComputer);
+  app.use(bodyLimit({ maxSize: MAX_REQUEST_BYTES, onError: (c) => c.json({ error: "This is too large. Use a smaller file." }, 413) }));
 
   app.onError((error, c) => {
     if (error instanceof z.ZodError) return c.json({ error: error.issues[0]?.message ?? "The input is not valid." }, 400);
@@ -419,7 +412,7 @@ export function createApi(workflow: Workflow, { mailbox = null, watch = new Watc
   app.post("/messages/:id/approve", (c) => c.json(present(workflow.approve(c.req.param("id")))));
   app.post("/messages/:id/sent", (c) => c.json(present(workflow.markSent(c.req.param("id")))));
   app.post("/messages/:id/send", async (c) => {
-    if (!mailbox) throw new Refused("No mail account is connected. Add MAIL_USER and MAIL_PASSWORD to the .env file.");
+    if (!mailbox) throw new Refused("No mail account is connected. In a terminal, run npm run connect mail. Then start the planner again.");
     return c.json(present(await workflow.send(c.req.param("id"), mailbox)));
   });
   app.post("/messages/:id/settle", async (c) => {
@@ -427,7 +420,7 @@ export function createApi(workflow: Workflow, { mailbox = null, watch = new Watc
     return c.json(present(workflow.settleSending(c.req.param("id"), wasSent)));
   });
   app.post("/inbox", async (c) => {
-    if (!mailbox) throw new Refused("No mail account is connected. Add MAIL_USER and MAIL_PASSWORD to the .env file.");
+    if (!mailbox) throw new Refused("No mail account is connected. In a terminal, run npm run connect mail. Then start the planner again.");
     return c.json({ found: await checkInbox(workflow, mailbox) });
   });
   app.post("/messages/:id/outcome", async (c) => {

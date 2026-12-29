@@ -30,8 +30,20 @@ export function spentThisMonth(store: Store): number {
   return Number(row?.total ?? 0);
 }
 
-export const claudeIsConfigured = () =>
-  Boolean(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN || process.env.USE_CLAUDE);
+/** Without a saved key, the SDK uses the environment or the `ant` sign-in. */
+export function connectClaude(store: Store, key: string | null): Claude | null {
+  if (key) return new Claude(store, new Anthropic({ apiKey: key }));
+  return process.env.ANTHROPIC_AUTH_TOKEN || process.env.USE_CLAUDE ? new Claude(store) : null;
+}
+
+/** Asks for the list of models, which costs nothing. It throws if the key is not valid. */
+export async function checkKey(key: string): Promise<void> {
+  try {
+    await new Anthropic({ apiKey: key }).models.list({ limit: 1 });
+  } catch (error) {
+    throw explain(error);
+  }
+}
 
 export interface Ask<S extends z.ZodType> {
   step: string;
