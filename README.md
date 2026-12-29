@@ -1,67 +1,109 @@
 # Outreach planner
 
-A consultant who wants to win work from a hospital system or a bank has to answer four questions before writing a single email. What is going on at this organization? Which of our offerings fits, and for whom? Who should I write to first? What can I honestly say?
+Outreach planner helps inside sales teams at professional services firms decide who to contact, what to offer them and what to say. It takes a team from a target industry to a finished campaign: the buyers in that industry, the problems they have, the offerings that fit, the people to write to first, and a draft for each of them based on what their company has published.
 
-This app works through those questions in order. It reads what a company has published, matches the firm's offerings to roles at that company, ranks the people, drafts a short sequence of messages, and sends each one after you approve it. Each statement about the company links to the sentence it came from.
+It runs on your own computer, works without an AI key, and uses Claude when you add one.
 
-![A match for the patient access leader, with the quoted sentence marked in the hospital's strategic plan](docs/match-and-source.png)
+![A match for a patient access leader, with the quoted sentence marked in the hospital's strategic plan](docs/match-and-source.png)
+
+*An offering matched to a role at an invented hospital system. The sentence that supports the match is marked in the hospital's own plan.*
+
+## Why it exists
+
+An inside sales rep at a services firm sells for the whole firm. That can mean data, cloud, AI and strategy work, several technology partners, and offerings that only make sense in one industry. The same rep may write to a hospital's head of nursing in the morning and a bank's head of operations in the afternoon. Those two people have different problems, use different words and buy for different reasons.
+
+The knowledge that makes a message relevant is spread across the firm. Practice leaders know the offerings. Client teams know the industry. The company's own priorities are in its annual report, strategic plan and news. Somebody has to put these together before a campaign can start: which companies, which roles, what those roles struggle with, which offering helps, and why it matters now.
+
+If the rep has to ask the experts for all of that, each campaign waits for people who are busy with client work. If the rep goes ahead without it, everybody on the list gets the same general message.
+
+Outreach planner does that preparation with the rep. It proposes the personas, the problems, the offerings and the messages. The rep corrects them and decides what goes out. What the team learns stays in the tool, so the next campaign in that industry starts from it.
+
+## Who it is for
+
+- **Inside sales and business development reps**, who plan campaigns and write to people who do not know the firm yet.
+- **Sales managers**, who want to see which industries, roles and offerings the team is working on, and what gets replies.
+- **Practice and partner leaders**, who want their offerings, and the ones they sell with partners, taken to the right buyers.
+
+It is built around professional services. A product company can use it too: one setting changes practice areas to product lines and offerings to products.
+
+## How it works
+
+| Step | What you do | What the planner does |
+| --- | --- | --- |
+| 1. Choose an industry | Write "I focus on healthcare providers" | Shows who buys there, their job titles, what makes their work hard and where you can help |
+| 2. Describe what you sell | Write one sentence for each offering | Drafts the offering, places it in a practice area and proposes who has the problem |
+| 3. Learn about a company | Add filings, plans or news | Finds priorities and recent events, each with the sentence it came from |
+| 4. Match | Accept or reject | Links offerings to roles at that company, and gives the case against each match |
+| 5. Choose people | Import a CSV file | Finds each person's persona, and ranks people by fit, timing and influence |
+| 6. Write | Edit and approve | Drafts emails and LinkedIn messages, with a source for each claim about the company |
+| 7. Follow up | Send, and record what happened | Shows what is due on a calendar, stops when somebody replies, and reports what worked |
+
+### Find out who buys
+
+A persona is a broad role, such as IT leader, with the job titles it covers: chief information officer, vice president of IT, director of IT. Each industry has its own list. **Who am I missing?** suggests roles that you have not covered, and each persona says where it came from and whether you have checked it.
+
+![Personas for healthcare providers, with suggestions for the ones that are missing](docs/personas.png)
+
+Ten industries have a first set of personas. For any other one, Claude writes the set, or you begin with roles that most companies have. If you have no key but use Claude or another chat, the planner writes the question for you to copy and reads the answer that you paste back.
+
+The comparison puts the same kind of role side by side across industries, which helps when a rep moves from one industry to another.
+
+![Four personas of one kind, compared across industries](docs/compare-personas.png)
+
+### Organize what the firm sells
+
+Offerings sit in practice areas, and a practice area can contain smaller ones, such as Cloud inside Technology. Each offering shows the practice it comes from and any partner you sell it with. An offering can be for every industry, a group of industries or only one. A coverage table shows which industries and roles have nothing yet.
+
+![Offerings in their practice areas, with the partner for each one](docs/offerings.png)
+
+A new offering starts from one sentence.
+
+![An offering drafted from one sentence, with the persona that has the problem](docs/new-offering.png)
+
+### Turn a list of people into a plan
+
+Import people from a CSV file, and check the persona and the suggested offering for each one before anything is saved. If you have research on the company, the offering comes from that research. When you correct a job title, the planner remembers it for the next file.
+
+![People from a file, each with a persona and an offering](docs/import.png)
+
+### Write messages that show their source
+
+Each draft lists its claims about the company with the quotes behind them. A message cannot be approved if a quote is not in its source, or if it has a written number that no quote supports.
+
+![A draft email with three claims and the quote behind each one](docs/draft.png)
+
+### See what works
+
+The report compares replies by reason to write, length of email, offering and role. It separates what works across industries from what works in only one, and says when there are too few people to know.
+
+![The report, with replies by month and the lessons from two industries](docs/report.png)
+
+## Where the project stands
+
+This is a working application with invented sample data. No company has used it for real outreach yet. The parts that need Claude are tested only against simulated answers, and connecting a real mailbox has not been tested. Without Claude, matching uses keywords and is weak: it chose correctly in 3 of 10 test cases. The personas and industry notes were written from general knowledge, and no expert has checked them, so treat them as a first draft.
 
 ## Try it
 
 You need Node 22.13 or later.
 
 ```sh
+git clone https://github.com/Kevin-Boyle/OutreachPlanner.git
+cd OutreachPlanner
 npm install
 npm start
 ```
 
-Open http://localhost:4100. The sample firm, companies and people load on the first start, and no key is needed. Everything in the sample is invented.
+Open http://localhost:4100. An invented firm loads on the first start, with companies, people and a year of results.
 
 A good path through the sample:
 
 1. Open **Personas**, write "I focus on healthcare providers", and select **Suggest personas** to see who is missing.
-2. Open **Juniper Ridge Children's**. Its sources are saved, but nobody has researched it. Select **Research this company**.
-3. Read the proposed matches. Select a quote to see it in the source. Accept the match for the patient access leader. Look carefully at the one for the chief nursing officer: the keyword search proposes it because the report mentions nurse turnover, but the report says turnover is at its lowest ever. Reject it.
+2. Open **Companies** and then **Juniper Ridge Children's**. Its sources are saved, but nobody has researched it. Select **Research this company**.
+3. Read the proposed matches, and select a quote to see it in the source. Accept the match for the patient access leader. Look carefully at the one for the nursing leader: the keyword search proposes it because the report mentions nurse turnover, but the report says turnover is at its lowest ever. Reject it.
 4. Open **People**. Odalys Fennimore is now ready. Open **Details** to see how the score is made, and add them to a campaign.
-5. Review the four drafts. Add a sentence with a number that is not in any source, and see that approval is blocked.
+5. Review the drafts. Add a sentence with a number that is not in any source, and see that approval is blocked.
 6. Approve the messages, and find them in **Calendar**.
-7. Open **Report** to see what worked in a year of invented results. Then choose one industry in the menu.
-
-## Find out who buys, and what to offer them
-
-**Personas** is the first place to work. Write a sentence such as "I focus on healthcare providers". The app shows who works in that industry, what makes their work hard, and where you can help. A persona is a wide role, such as IT leader, with the job titles that it covers below it: chief information officer, vice president of IT, director of IT. Each industry has its own list, and each persona says where it came from and whether you have checked it.
-
-![The personas of one industry, with a suggestion list for the ones that are missing](docs/personas.png)
-
-**Who am I missing?** compares your list with what the app knows. Without a key, that is a set of extra roles for four industries and a set of roles that most companies have. With Claude, it uses your example companies and what you sell. If you have no key but use Claude or another chat, the app writes the question for you to copy, and reads the answer that you paste back.
-
-Ten industries have a first set of personas. For any other one, Claude writes the set, or you begin with the common roles.
-
-**Offerings** start from one sentence about what you do. The app drafts the name and the problem, chooses the practice area, and proposes which personas have that problem and why. You change what is wrong and save.
-
-![An offering drafted from one sentence, with the persona that has the problem](docs/new-offering.png)
-
-They are in practice areas, and a practice area can contain smaller ones, such as Cloud inside Technology. Each offering shows its practice area and partner, and you can group the list by practice area, partner or industry. Each offering is for every industry, for a wider industry with everything in it, or for single industries. It is also for kinds of role, such as Finance, or for single personas. A kind of role covers new industries too, so you do not need to change the offering when you add one. The coverage table shows which industries and personas have nothing yet.
-
-If you sell products, change **What you sell** in Setup. Practice areas become product lines, and offerings become products. The records stay the same. With only one product line, the list of lines disappears.
-
-![Offerings in their practice areas, with the partner for each one](docs/offerings.png)
-
-**Partners** are separate from practice areas, because a firm can have a team for a partner's software and also sell with that partner. Each joint offering says what you do, what the partner does, and if it is an idea, agreed or already sold. When a company's own documents name a partner, the match shows it with the sentence.
-
-**Industries** have levels. Healthcare and life sciences contains providers, payers and pharmacy benefit managers, and each of them has its own pressures and personas.
-
-**People** can come from a CSV file. Before anything is saved, you see a persona for each person from the job title, and the offerings that fit. If you have research on the company, the offering comes from that research. If no persona has the title, the app can propose one to add. When you correct a title, the app remembers it for the next file.
-
-![People from a file, each with a persona and an offering](docs/import.png)
-
-**The comparison** puts the same kind of role side by side across industries.
-
-![Four personas of one kind, compared across industries](docs/compare-personas.png)
-
-You can develop a persona, an offering or an industry in a conversation with Claude. It suggests changes, and you accept, edit or leave out each one. Each suggestion says if it comes from you, from your saved research, or from general knowledge that you must check. The code compares the words with what you said or saved, so Claude cannot present a guess as your own statement. It never suggests proof, because only you know which results are true. Without a key, the app asks fixed questions and puts your answers in the right fields.
-
-The personas in `packs/` were written from general knowledge, and no expert in each industry has checked them. Treat them as a first draft.
+7. Open **Report** to see what worked in a year of invented results.
 
 ## Use Claude
 
@@ -94,33 +136,47 @@ For another provider, also set the SMTP and IMAP hosts. Some companies turn off 
 - A reply stops the sequence at once, and you say what the reply means. "No thanks", "unsubscribe" and similar replies are obeyed without you.
 - If the connection breaks at the moment of sending, the app does not guess. It asks you to look in your Sent folder, so nobody gets the same email twice.
 
-## What the app decides, and how
+## How it decides
 
-**Evidence.** Sources are stored as numbered passages. For each statement, Claude must return a passage number and an exact quote. The code compares the quote with the passage and discards the item if the words are not there. This proves that the source contains the sentence. It does not prove that the conclusion is right, so each match also shows the case against it, and a person accepts or rejects it.
+### Evidence
 
-**Ranking.** The score is arithmetic, and the same inputs always give the same result. The default weights are 35 for offering fit, 25 for a recent reason to write, 20 for influence, 10 for relationship and 10 for reachability. Some people are held back whatever their score: those who opted out, said no, are already in a sequence, or were contacted recently.
+Sources are stored as numbered passages. For each statement, Claude must return a passage number and an exact quote. The code compares the quote with the passage and discards the item if the words are not there. This proves that the source contains the sentence. It does not prove that the conclusion is right, so each match also shows the case against it, and a person accepts or rejects it.
+
+### Ranking
+
+The score is arithmetic, and the same inputs always give the same result. The default weights are 35 for offering fit, 25 for a recent reason to write, 20 for influence, 10 for relationship and 10 for reachability. Some people are held back whatever their score: those who opted out, said no, are already in a sequence, or were contacted recently.
 
 ![The ranked list of people, with the five parts of one score](docs/people.png)
 
-**Drafts.** Each message lists its claims with their quotes. Approval is blocked if a quote is not in its source, or if the message has a written number that no quote supports. A number in words ("six hospitals") is not checked. Common cold-email phrases and near-copies give a warning.
+### Drafts and approval
 
-**Approval.** You approve the exact text and the exact recipient. A change to either one removes the approval.
+Each message lists its claims with their quotes. Approval is blocked if a quote is not in its source, or if the message has a written number that no quote supports. A number in words ("six hospitals") is not checked. Common cold-email phrases and near-copies give a warning.
 
-**News.** The app searches the last 60 days of headlines for a company's name, and Form 8-K filings if you add its SEC number. You decide which headline is a reason to write, and for which match. A person who did not answer an earlier sequence comes back to the list only when there is a newer event.
+You approve the exact text and the exact recipient. A change to either one removes the approval.
 
-**Learning.** New drafts use your last four edits and the last four messages that got a positive reply, as examples of style. They also get the lessons from the report.
+### News
 
-**Industries.** The industry in the menu limits every list to that industry and the ones inside it. Companies and people have a location, and the map shows how many are in each state. If a person's own location is not known, the app uses the company's location and says so.
+The app searches the last 60 days of headlines for a company's name, and Form 8-K filings if you add its SEC number. You decide which headline is a reason to write, and for which match. A person who did not answer an earlier sequence comes back to the list only when there is a newer event.
 
-**What works.** The report compares four things inside each industry: the reason to write, the length of the first email, the offering, and the kind of role. It then compares the results between industries, and separates three kinds of lesson: what works in more than one industry, what works in only one, and what worked in one but has too few people in another to know. A mix of industries is never compared as one group, because that can hide a pattern or make a false one.
+### Learning
+
+New drafts use your last four edits and the last four messages that got a positive reply, as examples of style. They also get the lessons from the report.
+
+The industry in the menu limits every list to that industry and the ones inside it. Companies and people have a location, and the map shows how many are in each state. If a person's own location is not known, the app uses the company's location and says so.
+
+### What works
+
+The report compares four things inside each industry: the reason to write, the length of the first email, the offering, and the kind of role. It then compares the results between industries, and separates three kinds of lesson: what works in more than one industry, what works in only one, and what worked in one but has too few people in another to know. A mix of industries is never compared as one group, because that can hide a pattern or make a false one.
 
 A group needs 20 people. The app reports a difference only if the 95% ranges of the two rates do not overlap. That is a strict test, so it can miss a real but small difference. It also cannot show the cause: if short emails went mostly to one kind of role, the role can be the reason. The first emails of the last 14 days are left out until there is a reply.
 
-![The report, with replies by month and the lessons from two industries](docs/report.png)
+### Replies
 
-**Replies.** A reply stops the remaining steps and pauses messages to colleagues at the same company. An opt-out stops all contact at once.
+A reply stops the remaining steps and pauses messages to colleagues at the same company. An opt-out stops all contact at once.
 
-![A draft email with three claims and the quote behind each one](docs/draft.png)
+### Conversations with Claude
+
+You can develop a persona, an offering or an industry in a conversation. Claude suggests changes, and you accept, edit or leave out each one. Each suggestion says if it comes from you, from your saved research, or from general knowledge that you must check. The code compares the words with what you said or saved, so Claude cannot present a guess as your own statement. It never suggests proof, because only you know which results are true. Without a key, the planner asks fixed questions and puts your answers in the right fields.
 
 ## What it does not do
 

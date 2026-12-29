@@ -85,7 +85,7 @@ export class ClaudeEngine implements Engine {
     const result = await this.claude.ask({
       step: "research",
       schema: Research,
-      system: `You prepare a short, factual company profile for a consultant who sells to ${context.industry.name.toLowerCase()}. ${UNTRUSTED}
+      system: `You prepare a short, factual company profile for an inside sales team at a professional services firm that sells to ${context.industry.name.toLowerCase()}. ${UNTRUSTED}
 
 Write up to 14 statements about priorities, problems, results and systems that affect the roles below. Mark each one:
 - stated: the company says it about itself
