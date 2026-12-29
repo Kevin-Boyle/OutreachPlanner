@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { checkMessage, numbersIn, similarity } from "../src/server/checks.ts";
-import { addWeekdays, onWeekday } from "../src/server/dates.ts";
+import { addWeekdays, onWeekday } from "../src/shared/dates.ts";
 import { mentions } from "../src/server/engine-local.ts";
 import { quoteIsIn, toPassages } from "../src/server/evidence.ts";
 import { historyHold, holdReason, personaForTitle, score } from "../src/server/rank.ts";

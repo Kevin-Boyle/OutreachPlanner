@@ -2,9 +2,10 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { parse } from "yaml";
 import type * as T from "../shared/types.ts";
-import { addDays, addWeekdays, onWeekday, today } from "./dates.ts";
+import { addDays, addWeekdays, onWeekday, today } from "../shared/dates.ts";
 import type { Store } from "./db.ts";
-import type { NewStep } from "./engine.ts";
+import { enroll, fillDrafts } from "./campaigns.ts";
+import type { NewText } from "./engine.ts";
 import { LocalEngine } from "./engine-local.ts";
 import { quoteIsIn } from "./evidence.ts";
 import { Workflow } from "./workflow.ts";
@@ -167,11 +168,15 @@ function evidenceFor(store: Store, companyId: string, quote: string): T.Evidence
 
 function loadOpenCampaign(workflow: Workflow, entry: any): void {
   const { store } = workflow;
-  store.insert("campaigns", { id: entry.id, name: entry.name, offeringId: entry.offeringId, createdOn: today() });
+  store.insert("campaigns", { id: entry.id, name: entry.name, offeringId: entry.offeringId, createdOn: today(), touches: entry.touches.map((t: any) => ({ subject: "", body: "", removed: false, ...t })) });
+  const campaign = store.get("campaigns", entry.id);
+  const start = addWeekdays(today(), 1);
+  const batch = store.insert("batches", { campaignId: entry.id, name: "Batch 1", startsOn: start });
   for (const person of entry.people) {
     const { companyId } = store.get("contacts", person.contactId);
-    const steps: NewStep[] = person.steps.map((step: any) => ({
-      ...step,
+    const steps = person.steps.map((step: any): NewText => ({
+      subject: step.subject,
+      body: step.body,
       claims: step.claims.map((c: any): T.Claim => ({
         text: c.text,
         support: c.proof
@@ -179,7 +184,11 @@ function loadOpenCampaign(workflow: Workflow, entry: any): void {
           : { kind: "passage", ...evidenceFor(store, companyId, c.quote) },
       })),
     }));
-    workflow.saveSequence({ campaignId: entry.id, contactId: person.contactId, matchId: person.matchId, plan: person.plan, steps, start: addWeekdays(today(), 1), writer: "you" });
+    const match = store.get("matches", person.matchId);
+    const sequence = enroll(workflow, campaign, batch, {
+      match, contact: store.get("contacts", person.contactId), persona: store.get("personas", match.personaId), offering: store.get("offerings", entry.offeringId), signal: null,
+    });
+    fillDrafts(workflow, sequence.id, campaign.touches.map((t) => t.id), steps, "you", person.plan);
   }
   workflow.savePost(entry.id, { channel: "linkedin_post", subject: "", ...entry.post }, addWeekdays(today(), 2), "you");
 }
@@ -188,7 +197,7 @@ function loadOpenCampaign(workflow: Workflow, entry: any): void {
 function loadFinishedCampaign(workflow: Workflow, entry: any): void {
   const { store } = workflow;
   const start = onWeekday(ago(entry.startedDaysAgo));
-  store.insert("campaigns", { id: entry.id, name: entry.name, offeringId: entry.offeringId, createdOn: start });
+  store.insert("campaigns", { id: entry.id, name: entry.name, offeringId: entry.offeringId, createdOn: start, touches: pastTouches(entry.id) });
   for (const { id, name, location } of entry.companies) {
     store.insert("companies", { id, cik: "", name, location, industryId: HEALTHCARE, domain: "", about: "Part of the finished sample campaign. No research is loaded.", isSample: true });
   }
@@ -208,6 +217,12 @@ interface PastSequence {
   kinds: T.OutcomeKind[];
 }
 
+const PAST_TOUCHES = 3;
+const PAST_GAP = 4;
+const pastTouches = (campaignId: string): T.Touch[] => Array.from({ length: PAST_TOUCHES }, (_, i) => ({
+  id: `${campaignId}-${i + 1}`, channel: "email", day: i * PAST_GAP, purpose: "Sample history", subject: "", body: "", removed: false,
+}));
+
 /** Makes one finished sequence. All replies belong to the last message that was sent. */
 function loadSequence(store: Store, { contact, campaign, body, signalId, start, steps, kinds }: PastSequence): void {
   const { companyId, personaId } = contact;
@@ -217,15 +232,18 @@ function loadSequence(store: Store, { contact, campaign, body, signalId, start, 
       companyId, personaId: personaId!, offeringId: campaign.offeringId, signalId, status: "accepted", madeBy: "sample",
       problem: "Sample history", reason: "Sample history", counter: "Sample history", fit: 3, evidence: [],
     });
+  // People who started in the same month are one batch.
+  const batches = store.all("batches", { campaignId: campaign.id });
+  const batch = batches.find((b) => b.startsOn.slice(0, 7) === start.slice(0, 7)) ?? store.insert("batches", { campaignId: campaign.id, name: `Batch ${batches.length + 1}`, startsOn: start });
   const sequence = store.insert("sequences", {
-    campaignId: campaign.id, contactId: contact.id, matchId: match.id, status: "finished", statusReason: "Sample history",
+    campaignId: campaign.id, contactId: contact.id, matchId: match.id, batchId: batch.id, startsOn: start, status: "finished", statusReason: "Sample history",
     plan: { reason: "Sample history", problem: "", offering: store.get("offerings", campaign.offeringId).name, proof: "", ask: "" },
   });
   let last = { id: "", day: start };
   for (let step = 1; step <= steps; step++) {
-    const day = addWeekdays(start, (step - 1) * 4);
+    const day = addWeekdays(start, (step - 1) * PAST_GAP);
     const { id } = store.insert("messages", {
-      campaignId: campaign.id, sequenceId: sequence.id, step, channel: "email", purpose: "Sample history", subject: "Sample history",
+      campaignId: campaign.id, sequenceId: sequence.id, touchId: `${campaign.id}-${step}`, fixedDate: false, step, channel: "email", purpose: "Sample history", subject: "Sample history",
       body, claims: [], checks: [], scheduledOn: day, status: "sent", approvedHash: null, sentOn: day, writer: "you", originalBody: "", mailId: null,
     });
     last = { id, day };
@@ -244,7 +262,7 @@ export function loadHistory(store: Store): void {
   const workflow = new Workflow(store, new LocalEngine());
   let made = 0;
   for (const { industryId, event, campaigns, groups, companies } of industries) {
-    for (const { titles: _, ...campaign } of campaigns) store.insert("campaigns", { ...campaign, createdOn: ago(FIRST_DAYS_AGO) });
+    for (const { titles: _, ...campaign } of campaigns) store.insert("campaigns", { ...campaign, createdOn: ago(FIRST_DAYS_AGO), touches: pastTouches(campaign.id) });
     companies.forEach(([name, location]: [string, string], i: number) => {
       const group = groups[i % groups.length];
       const round = Math.floor(i / groups.length);

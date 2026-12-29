@@ -132,7 +132,7 @@ function AddToCampaign({ ranked }: { ranked: T.Ranked }) {
       await reloadReference();
       navigate(`/campaigns/${campaignId}?s=${sequence.id}`);
     });
-  if (busy) return <p className="muted">Writing four drafts for {ranked.contact.name}</p>;
+  if (busy) return <p className="muted">Writing the drafts for {ranked.contact.name}</p>;
   return (
     <div className="add-to">
       <h3>Write to {ranked.contact.name}</h3>

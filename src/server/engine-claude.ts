@@ -3,10 +3,10 @@ import type * as T from "../shared/types.ts";
 import type { Claude } from "./claude.ts";
 import { kindsIn } from "../shared/catalog.ts";
 import { FIELDS } from "../shared/fields.ts";
-import { today } from "./dates.ts";
+import { today } from "../shared/dates.ts";
 import { quoteIsIn } from "./evidence.ts";
 import {
-  type CompanyContext, type DevelopContext, type DraftContext, type NewSuggestion, type Engine, type MatchContext, type NewStep, type NumberedPassage,
+  type CompanyContext, type DevelopContext, type DraftContext, type NewSuggestion, type Engine, type MatchContext, type NewStep, type NewText, type NumberedPassage,
   type DiscoverContext, type ProposeContext, type TitlesContext, type PostContext, MAX_NEW_BUYERS, MAX_OFFERINGS_PER_PERSONA,
 } from "./engine.ts";
 
@@ -62,9 +62,8 @@ const Draft = z.object({
   plan: z.object({ reason: z.string(), problem: z.string(), offering: z.string(), proof: z.string(), ask: z.string() }),
   steps: z.array(
     z.object({
-      channel: z.enum(["email", "linkedin", "phone"]),
-      purpose: z.string().describe("What this step gives the reader that the earlier steps did not"),
-      subject: z.string().describe("Empty for LinkedIn and phone"),
+      touch: z.number().int().describe("The number of the touch in <write>"),
+      subject: z.string().describe("Empty if the touch is not an email"),
       body: z.string(),
       claims: z.array(ClaimSchema),
     }),
@@ -145,8 +144,11 @@ ${numbered(context.passages, context.sources)}`,
       schema: Draft,
       system: `You draft a short outreach sequence that one person will review, edit and send in their own name. ${UNTRUSTED}
 
-First write the plan: reason to write now, problem, offering, proof and what you ask for. Then write exactly four steps: email, linkedin, email, email.
-Each step gives the reader something new. Step 1 gives the reason to write and asks one question. Step 2 is a connection note under 280 characters with no request. Step 3 offers something useful. Step 4 asks for the right person or a clear no. Do not write "following up", "circling back" or "did you see my email".
+First write the plan: reason to write now, problem, offering, proof and what you ask for. Then write one text for each touch in <write>, in the same order. <campaign> has every touch that this reader gets, and <written> has the texts that are ready. Do not repeat them.
+Each touch does what its purpose says, and gives the reader something that the other touches do not. Do not write "following up", "circling back" or "did you see my email", and do not refer to a touch that comes later.
+- linkedin_invite: a connection note under 280 characters with no request.
+- linkedin: a direct message under 80 words to somebody who accepted the connection.
+- phone: notes for the caller. One question to ask, and a voicemail of at most 40 words.
 
 Emails have 50 to 120 words. Write as one professional to another: plain words, short paragraphs, no praise, no urgency, no exclamation marks. Do not tell the reader what their problem is as if you were inside the company. Say what you read and why it made you write.
 Every fact about the company must come from a passage. Every fact about our work must come from the proof list. List each one in claims. Do not state any other number or result. If a relationship is "prior contact" or "past client", you can mention that you have been in contact, but you do not know the details.
@@ -179,16 +181,29 @@ Why this role cares: ${match.reason}
 Strongest counter-argument: ${match.counter}
 ${signal ? `Reason to write now: ${signal.title} (${signal.happenedOn}). ${signal.summary}` : "There is no recent event. Do not invent one."}
 </match>
+<campaign>
+${context.campaign.map((t) => `<touch channel="${t.channel}" weekday="${t.day}">${escapeTags(t.purpose)}</touch>`).join("\n")}
+</campaign>
+<written>
+${context.written.map((w) => `<text channel="${w.channel}">${w.body}</text>`).join("\n")}
+</written>
+<write>
+${context.touches.map((t, i) => `<touch number="${i + 1}" channel="${t.channel}" weekday="${t.day}">${escapeTags(t.purpose)}</touch>`).join("\n")}
+</write>
 ${numbered(context.passages)}`,
     });
     const passage = byNumber(context.passages);
-    const steps: NewStep[] = result.steps.map((step) => ({
-      ...step,
-      claims: step.claims.map(({ text, passage: n, quote }): T.Claim => ({
-        text,
-        support: n === null ? { kind: "proof", offeringId: offering.id, quote } : { kind: "passage", ...passage({ passage: n, quote }) },
-      })),
-    }));
+    // A text that is missing stays empty, and the person can ask for it again.
+    const steps = context.touches.map((_, i): NewText => {
+      const { subject = "", body = "", claims = [] } = result.steps.find((x) => x.touch === i + 1) ?? {};
+      return {
+        subject, body,
+        claims: claims.map(({ text, passage: n, quote }): T.Claim => ({
+          text,
+          support: n === null ? { kind: "proof", offeringId: offering.id, quote } : { kind: "passage", ...passage({ passage: n, quote }) },
+        })),
+      };
+    });
     return { plan: result.plan, steps };
   }
 

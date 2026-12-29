@@ -1,5 +1,5 @@
 import type * as T from "../shared/types.ts";
-import { type Day, daysBetween } from "./dates.ts";
+import { type Day, daysBetween } from "../shared/dates.ts";
 
 const INFLUENCE: Record<T.BuyingRole, number> = { decides: 1, influences: 0.7, "can block": 0.5, uses: 0.35 };
 const RELATIONSHIP: Record<T.Relationship, number> = {
@@ -31,7 +31,7 @@ export function score(input: RankInput): { score: number; factors: T.Factor[] } 
   const reason = reasonToWrite(input);
   const factors = [
     match?.offeringId
-      ? factor("fit", "Offering fit", match.fit / 5, `Rated ${match.fit} of 5 from ${count(match.evidence.length, "quoted passage")}`)
+      ? factor("fit", "Offering fit", match.fit / 5, match.madeBy === "you" ? "The role fits. No research on this company supports it yet" : `Rated ${match.fit} of 5 from ${count(match.evidence.length, "quoted passage")}`)
       : factor("fit", "Offering fit", 0, "No offering matched to this role"),
     factor("reason", "Reason to write now", reason.share, reason.why),
     persona
@@ -90,6 +90,7 @@ export function holdReason(input: HoldInput): string | null {
   }
   if (!contact.personaId) return "Title not linked to a persona";
   if (!match?.offeringId) return "No good match for this role";
+  if (match.status === "rejected") return "You rejected this offering for this role";
   if (match.status !== "accepted") return "Match not accepted yet";
   if (input.openAtCompany >= settings.peoplePerCompany) {
     return `${count(input.openAtCompany, "person", "people")} at this company already in a sequence`;

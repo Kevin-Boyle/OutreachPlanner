@@ -1,5 +1,5 @@
 import type * as T from "../shared/types.ts";
-import { addDays, today } from "./dates.ts";
+import { addDays, today } from "../shared/dates.ts";
 import { Refused, type Store } from "./db.ts";
 import { mentions } from "./engine-local.ts";
 import { getText } from "./sources/http.ts";

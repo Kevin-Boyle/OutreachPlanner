@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { createCampaign } from "../src/server/campaigns.ts";
 import { describe, expect, it } from "vitest";
 import { Claude, spentThisMonth } from "../src/server/claude.ts";
 import { Store } from "../src/server/db.ts";
@@ -45,19 +46,21 @@ describe("Claude engine", () => {
   });
 
   it("links the claims in a draft to our proof and to the company's text", async () => {
-    const step = { channel: "email", purpose: "p", subject: "s", body: "You spent $48 million. We returned 47 minutes per shift.", claims: [] as unknown[] };
+    const step = { touch: 1, subject: "s", body: "You spent $48 million. We returned 47 minutes per shift.", claims: [] as unknown[] };
     const { store, requests, workflow } = setup([{ content: { plan: { reason: "r", problem: "p", offering: "o", proof: "p", ask: "a" }, steps: [
       { ...step, claims: [
         { text: "Agency cost", passage: 1, quote: "We spent $48 million on agency labor." },
         { text: "Our result", passage: null, quote: "Four medical units returned 47 minutes per shift to each bedside nurse." },
       ] },
-      { ...step, body: "You spent $48 million." },
+      { ...step, touch: 2, body: "You spent $48 million." },
     ] } }]);
-    const campaign = store.insert("campaigns", { name: "N", offeringId: "nursing-time", createdOn: "2026-01-01" });
+    const campaign = createCampaign(store, { name: "N", offeringId: "nursing-time", starter: "email" });
     const sequence = await workflow.addPerson(campaign.id, "hv-c3");
     const [good, bad] = store.all("messages", { sequenceId: sequence.id });
     expect(good!.checks.filter((c) => c.level === "block")).toEqual([]);
     expect(bad!.checks.map((c) => c.rule)).toContain("Number without a source");
+    // The answer had no third text, so the touch stays planned and can be written later.
+    expect(store.all("messages", { sequenceId: sequence.id })[2]!.body).toBe("");
     expect(good!.writer).toBe("claude");
     // The prompt must contain only the passages that the match quotes.
     expect(requests[0].messages[0].content).not.toContain("operating loss of $31 million");

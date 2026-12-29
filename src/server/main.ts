@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
+import { upgradeCampaigns } from "./campaigns.ts";
 import { checkInbox, createApi } from "./api.ts";
 import { Claude, MODEL, claudeIsConfigured } from "./claude.ts";
 import { Store } from "./db.ts";
@@ -22,6 +23,7 @@ if (isNew && process.env.SAMPLE !== "0") {
   loadHistory(store);
 }
 upgradeCatalog(store);
+upgradeCampaigns(store);
 const engine = claudeIsConfigured() ? new ClaudeEngine(new Claude(store)) : new LocalEngine();
 
 const workflow = new Workflow(store, engine);

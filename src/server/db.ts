@@ -61,18 +61,23 @@ create table if not exists contacts (
   lastContactedOn text, notes text not null);
 create table if not exists campaigns (
   id text primary key, name text not null, offeringId text not null references offerings(id),
-  createdOn text not null);
+  createdOn text not null, touches text);
+create table if not exists batches (
+  id text primary key, campaignId text not null references campaigns(id) on delete cascade,
+  name text not null, startsOn text not null);
 create table if not exists sequences (
   id text primary key, campaignId text not null references campaigns(id) on delete cascade,
   contactId text not null references contacts(id) on delete cascade,
   matchId text not null references matches(id) on delete cascade,
-  plan text not null, status text not null, statusReason text not null);
+  plan text not null, status text not null, statusReason text not null,
+  batchId text references batches(id), startsOn text);
 create table if not exists messages (
   id text primary key, campaignId text not null references campaigns(id) on delete cascade,
   sequenceId text references sequences(id) on delete cascade, step integer not null,
   channel text not null, purpose text not null, subject text not null, body text not null,
   claims text not null, checks text not null, scheduledOn text not null, status text not null,
-  approvedHash text, sentOn text, writer text not null, originalBody text not null default '', mailId text);
+  approvedHash text, sentOn text, writer text not null, originalBody text not null default '', mailId text,
+  touchId text, fixedDate integer not null default 0);
 create table if not exists outcomes (
   id text primary key, messageId text not null references messages(id) on delete cascade,
   contactId text not null references contacts(id) on delete cascade, kind text not null,
@@ -103,6 +108,12 @@ const ADDED_COLUMNS: [table: string, column: string, definition: string][] = [
   ["companies", "cik", "text not null default ''"],
   ["messages", "originalBody", "text not null default ''"],
   ["messages", "mailId", "text"],
+  // These stay empty until `upgradeCampaigns` fills them.
+  ["campaigns", "touches", "text"],
+  ["sequences", "batchId", "text references batches(id)"],
+  ["sequences", "startsOn", "text"],
+  ["messages", "touchId", "text"],
+  ["messages", "fixedDate", "integer not null default 0"],
   ["industries", "parentId", "text references industries(id)"],
   ["industries", "editedOn", "text"],
   ["personas", "challenges", "text not null default '[]'"],
@@ -145,6 +156,7 @@ interface Tables {
   matches: T.Match;
   contacts: T.Contact;
   campaigns: T.Campaign;
+  batches: T.Batch;
   sequences: T.Sequence;
   messages: T.Message;
   outcomes: T.Outcome;
@@ -158,9 +170,9 @@ type TableName = keyof Tables;
 const JSON_COLUMNS = new Set([
   "pressures", "departments", "vocabulary", "measures", "problems", "titles", "signs", "keywords",
   "proof", "poorFit", "evidence", "personaIds", "plan", "claims", "checks", "topics", "events",
-  "challenges", "opportunities", "industryIds", "kinds", "suggestions",
+  "challenges", "opportunities", "industryIds", "kinds", "suggestions", "touches",
 ]);
-const BOOLEAN_COLUMNS = new Set(["isSample", "emailVerified", "optedOut", "handled", "archived"]);
+const BOOLEAN_COLUMNS = new Set(["isSample", "emailVerified", "optedOut", "handled", "archived", "fixedDate"]);
 
 type Cell = string | number | null;
 

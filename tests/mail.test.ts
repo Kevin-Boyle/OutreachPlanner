@@ -2,7 +2,7 @@ import type { AddressInfo } from "node:net";
 import { SMTPServer } from "smtp-server";
 import { afterEach, describe, expect, it } from "vitest";
 import { type IncomingMail, type Mailbox, NotSent, type OutgoingMail, ServerMailbox, mailKind, parseMail, withoutQuotedText } from "../src/server/mail.ts";
-import { today } from "../src/server/dates.ts";
+import { today } from "../src/shared/dates.ts";
 import { sample } from "./helpers.ts";
 
 const TEODOR = "hv-c2";

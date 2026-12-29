@@ -35,8 +35,9 @@ It is built around professional services. A product company can use it too: one 
 | 3. Learn about a company | Add filings, plans or news | Finds priorities and recent events, each with the sentence it came from |
 | 4. Match | Accept or reject | Links offerings to roles at that company, and gives the case against each match |
 | 5. Choose people | Import a CSV file | Finds each person's persona, and ranks people by fit, timing and influence |
-| 6. Write | Edit and approve | Drafts emails and LinkedIn messages, with a source for each claim about the company |
-| 7. Follow up | Send, and record what happened | Shows what is due on a calendar, stops when somebody replies, and reports what worked |
+| 6. Plan the campaign | Choose the touches, their days and who starts when | Divides people into batches, dates every touch and shows all of them on a calendar |
+| 7. Write | Edit and approve | Drafts emails, LinkedIn messages and call notes, with a source for each claim about the company |
+| 8. Follow up | Send, and record what happened | Shows what is due, stops when somebody replies, and reports what worked |
 
 ### Find out who buys
 
@@ -65,6 +66,31 @@ A new offering starts from one sentence.
 Import people from a CSV file, and check the persona and the suggested offering for each one before anything is saved. If you have research on the company, the offering comes from that research. When you correct a job title, the planner remembers it for the next file.
 
 ![People from a file, each with a persona and an offering](docs/import.png)
+
+### Plan a campaign with as many touches as you want
+
+A touch is one planned contact: an email, a LinkedIn invitation or message, a phone call, or anything else, such as a letter. Start from a ready plan or from nothing, then add touches and set the day for each one. The planner can write a text for each person, or you can write one text for everybody with the person's name and company filled in.
+
+![The touches of a campaign, each with its day, channel and purpose](docs/touches.png)
+
+Then add people and say how many start together. Forty people in batches of ten, one week apart, is one step. You see the dates before you add anybody.
+
+![Ten people divided into three batches, with the start and the last touch of each one](docs/add-people.png)
+
+Each batch shows every person and every touch: what is done, what is ready, what needs a review and what has no text yet. You can move a batch before it starts, move one person to another batch, and pause or stop a batch.
+
+![Batches with one row for each person and one column for each touch](docs/batches.png)
+
+The calendar shows when batches start and what is planned for each day. You can export it as a file for Google Calendar, Outlook or Apple Calendar.
+
+![The calendar, with the start of each batch and the planned touches](docs/calendar.png)
+
+You can change a plan while people are in the middle of it:
+
+- **A new touch** goes to everybody who has not passed its day. People who finished without a reply continue. People who are past that day do not get it.
+- **A new day for a touch** moves only what is not sent. A date that you set by hand for one person stays, and nothing moves into the past.
+- **A removed touch** disappears for everybody who did not receive it. What was sent stays in the history.
+- **A new text** replaces only drafts that nobody edited or approved.
 
 ### Write messages that show their source
 
@@ -102,8 +128,9 @@ A good path through the sample:
 3. Read the proposed matches, and select a quote to see it in the source. Accept the match for the patient access leader. Look carefully at the one for the nursing leader: the keyword search proposes it because the report mentions nurse turnover, but the report says turnover is at its lowest ever. Reject it.
 4. Open **People**. Odalys Fennimore is now ready. Open **Details** to see how the score is made, and add them to a campaign.
 5. Review the drafts. Add a sentence with a number that is not in any source, and see that approval is blocked.
-6. Approve the messages, and find them in **Calendar**.
-7. Open **Report** to see what worked in a year of invented results.
+6. Open **Campaigns** and start a new one for Patient access redesign. Add a touch, select **Add people**, choose ten and put four in each batch.
+7. Add another touch after that, and see who gets it. Then open **Calendar**.
+8. Open **Report** to see what worked in a year of invented results.
 
 ## Use Claude
 
@@ -172,7 +199,7 @@ A group needs 20 people. The app reports a difference only if the 95% ranges of 
 
 ### Replies
 
-A reply stops the remaining steps and pauses messages to colleagues at the same company. An opt-out stops all contact at once.
+A reply stops the remaining touches and pauses messages to colleagues at the same company. An opt-out stops all contact at once.
 
 ### Conversations with Claude
 
@@ -181,7 +208,9 @@ You can develop a persona, an offering or an industry in a conversation. Claude 
 ## What it does not do
 
 - It does not send anything on its own.
-- It does not automate LinkedIn. Those steps are yours to do by hand.
+- It does not automate LinkedIn or phone calls. The planner tells you when they are due, and you do them.
+- It does not know public holidays. It plans on every weekday, so move a touch that falls on one.
+- The calendar export is a copy. If the plan changes, export it again.
 - It does not find contacts. You add them by hand or from a CSV file.
 - It has no sign-in. It answers only requests from your own computer, and all data stays in `data/planner.db`.
 - It is not legal advice. The app adds a postal address and an opt-out line to each email, but you are responsible for the rules that apply to you.
@@ -227,7 +256,7 @@ src/web/        React screens
 tests/
 ```
 
-`src/server/workflow.ts` has the steps and the rules. `engine-claude.ts` and `engine-local.ts` do the same jobs, research, matching, drafting and developing personas, and the workflow checks the output of both in the same way.
+`src/server/workflow.ts` has the steps and the rules. `campaigns.ts` has the touches and the batches. `engine-claude.ts` and `engine-local.ts` do the same jobs, research, matching, drafting and developing personas, and the workflow checks the output of both in the same way.
 
 ```sh
 npm test

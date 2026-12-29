@@ -2,7 +2,7 @@ import type { Tally } from "../shared/compare.ts";
 import { within } from "../shared/catalog.ts";
 import type * as T from "../shared/types.ts";
 import { type Attempt, type Comparison, type Lesson, type Month, REPLIES, type ReportRow, attempts, byMonth, lessonsFrom, tally } from "./analysis.ts";
-import { addDays, today } from "./dates.ts";
+import { addDays, today } from "../shared/dates.ts";
 import { LATER_DAYS } from "./rank.ts";
 import type { Workflow } from "./workflow.ts";
 
@@ -67,7 +67,7 @@ function stepRows(sent: T.Message[], outcomes: T.Outcome[], bySequence: Map<stri
   return [...new Set(sent.map((m) => m.step))].sort((a, b) => a - b).map((step) => {
     const answered = [...firstReply].filter(([, m]) => m.step === step);
     return {
-      label: `Step ${step}`,
+      label: `Touch ${step}`,
       contacted: sent.filter((m) => m.step === step).length,
       replied: answered.length,
       positive: answered.filter(([id]) => bySequence.get(id)!.positive).length,

@@ -239,7 +239,7 @@ export function Results({ tally }: { tally: Tally | undefined }) {
   return <>{plural(tally.positive, "positive reply", "positive replies")} from {plural(tally.contacted, "person", "people")}{rate}</>;
 }
 
-export const CHANNEL: Record<T.Channel, string> = { email: "Email", linkedin: "LinkedIn message", linkedin_post: "LinkedIn post", phone: "Phone call" };
+export { CHANNEL } from "../shared/touches.ts";
 export const OUTCOME: Record<T.OutcomeKind, string> = {
   interested: "Interested", later: "Later", "wrong person": "Wrong person", "not interested": "Not interested",
   "opt-out": "Asked to stop", bounce: "Address did not work", meeting: "Meeting booked", opportunity: "Opportunity opened",
@@ -251,6 +251,7 @@ const format = (options: Intl.DateTimeFormatOptions) => {
   return (day: string) => formatter.format(parse(day));
 };
 export const shortDay = format({ month: "short", day: "numeric" });
+export const dayName = format({ weekday: "short", month: "short", day: "numeric" });
 export const longDay = format({ weekday: "long", month: "long", day: "numeric" });
 export const fullDay = format({ month: "short", day: "numeric", year: "numeric" });
 export const addDays = (day: string, n: number) => new Date(parse(day).getTime() + n * 86_400_000).toISOString().slice(0, 10);

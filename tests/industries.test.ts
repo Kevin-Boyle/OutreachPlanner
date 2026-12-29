@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { lessonsFrom } from "../src/server/analysis.ts";
 import { createApi } from "../src/server/api.ts";
 import { previewImport } from "../src/server/csv.ts";
-import { addDays, today } from "../src/server/dates.ts";
+import { addDays, today } from "../src/shared/dates.ts";
 import { buildReport } from "../src/server/report.ts";
 import { loadHistory, loadPacks } from "../src/server/seed.ts";
 import { changeBetween } from "../src/shared/compare.ts";

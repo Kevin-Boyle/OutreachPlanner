@@ -1,12 +1,14 @@
 import { randomUUID } from "node:crypto";
 import type * as T from "../shared/types.ts";
 import { approvalHash, checkMessage, finalText } from "./checks.ts";
+import { isUnwritten } from "../shared/touches.ts";
 import { tidyPlace } from "../shared/places.ts";
 import { POSITIVE, lessonsFrom } from "./analysis.ts";
-import { type Day, addDays, addWeekdays, isDay, isWeekday, onWeekday, today } from "./dates.ts";
+import { type Day, addDays, addWeekdays, isDay, isWeekday, onWeekday, today, weekdaysBetween } from "../shared/dates.ts";
+import { addPerson, isOpen, place } from "./campaigns.ts";
 import { Refused, type Store } from "./db.ts";
 import { isFor, leaves, personasOf } from "../shared/catalog.ts";
-import { type CompanyContext, type DraftContext, type Engine, MAX_OFFERINGS_PER_PERSONA, type NewStep, STEP_DAYS } from "./engine.ts";
+import { type CompanyContext, type DraftContext, type Engine, MAX_OFFERINGS_PER_PERSONA, type NewStep } from "./engine.ts";
 import { evidenceIsValid, toPassages } from "./evidence.ts";
 import { type IncomingMail, type Mailbox, NotSent, isBounceSender, mailKind, withoutQuotedText } from "./mail.ts";
 import { historyHold, holdReason, personaForTitle, score } from "./rank.ts";
@@ -156,6 +158,13 @@ export class Workflow {
       }
       let added = 0;
       for (const match of valid) {
+        // Somebody chose this offering before there was research. The quotes now replace that guess, and the person decides again.
+        const guess = kept.find((m) => m.madeBy === "you" && m.personaId === match.personaId && m.offeringId === match.offeringId);
+        if (guess) {
+          this.store.update("matches", guess.id, { ...match, status: "proposed" });
+          added++;
+          continue;
+        }
         const sameRole = kept.filter((m) => m.personaId === match.personaId);
         if (sameRole.some((m) => m.offeringId === match.offeringId) || sameRole.length >= MAX_OFFERINGS_PER_PERSONA) continue;
         kept.push(this.store.insert("matches", { ...match, companyId, status: "proposed" }));
@@ -202,7 +211,11 @@ export class Workflow {
     });
   }
 
-  rank(): T.Ranked[] {
+  /**
+   * Everybody, with the best next offering for each person. For a campaign, the offering is fixed.
+   * A person can then join without research on the company, and the match says that nothing supports it yet.
+   */
+  rank(campaign?: T.Campaign): T.Ranked[] {
     const { store } = this;
     const settings = store.settings();
     const byId = <R extends { id: string }>(rows: R[]) => new Map(rows.map((r) => [r.id, r]));
@@ -221,7 +234,8 @@ export class Workflow {
     return contacts
       .map((contact): T.Ranked => {
         const persona = contact.personaId ? (personas.get(contact.personaId) ?? null) : null;
-        const match = bestMatch(matches.filter((m) => m.companyId === contact.companyId && m.personaId === contact.personaId));
+        const here = matches.filter((m) => m.companyId === contact.companyId && m.personaId === contact.personaId);
+        const match = !campaign ? bestMatch(here) : persona && matchFor(campaign, offerings.get(campaign.offeringId)!, contact.companyId, persona, here);
         const signal = match?.signalId ? (signals.get(match.signalId) ?? null) : null;
         return {
           contact,
@@ -253,30 +267,8 @@ export class Workflow {
 
   // Campaigns
 
-  /** Writes a sequence for one person. The start date moves later for each colleague, so they are not all contacted on one day. */
-  async addPerson(campaignId: string, contactId: string, startOn?: Day): Promise<T.Sequence> {
-    const campaign = this.store.get("campaigns", campaignId);
-    const person = () => this.rankedFor(contactId, campaign);
-    const before = person();
-    const { contact, company, persona, match, offering, signal } = before;
-    if (before.hold) throw new Refused(`${contact.name} cannot be added: ${before.hold.toLowerCase()}.`);
-    if (!persona || !match || !offering) throw new Refused(`${contact.name} has no accepted match for this offering.`);
-
-    const quoted = new Set([...match.evidence, ...(signal ? [signal.evidence] : [])].map((e) => e.passageId));
-    const { plan, steps } = await this.engine.draft({
-      contact, company, persona, match, offering, signal,
-      passages: this.store.passagesOf(company.id).filter((p) => quoted.has(p.id)),
-      settings: this.store.settings(),
-      ...this.lessons(company.industryId),
-    });
-    // The draft can take a long time. Check again that nothing changed while it was written.
-    const after = person();
-    if (after.hold) throw new Refused(`${contact.name} cannot be added: ${after.hold.toLowerCase()}.`);
-
-    const colleagues = this.store.all("sequences", { campaignId }).filter((s) => this.store.get("contacts", s.contactId).companyId === company.id).length;
-    const start = addWeekdays(startOn && startOn > today() ? startOn : addWeekdays(today(), 1), colleagues * 2);
-    return this.saveSequence({ campaignId, contactId, matchId: match.id, plan, steps, start, writer: this.engine.name === "claude" ? "claude" : "template" });
-  }
+  /** Plans the touches for one person and writes the drafts. */
+  addPerson = (campaignId: string, contactId: string, startOn?: Day): Promise<T.Sequence> => addPerson(this, campaignId, contactId, startOn);
 
   /** What the person changed in earlier drafts, which messages worked, and which patterns are clear. New drafts can use all three. */
   lessons(industryId: string): Pick<DraftContext, "edits" | "worked" | "patterns"> {
@@ -294,52 +286,8 @@ export class Workflow {
     };
   }
 
-  /** A campaign has one offering, so a person needs an accepted match for that offering. */
-  private rankedFor(contactId: string, campaign: T.Campaign): T.Ranked {
-    const ranked = this.rank().find((r) => r.contact.id === contactId);
-    if (!ranked) throw new Refused("This person is not in the list.");
-    const { contact } = ranked;
-    const match = this.store
-      .all("matches", { companyId: contact.companyId, offeringId: campaign.offeringId, status: "accepted" })
-      .find((m) => m.personaId === contact.personaId);
-    if (!match) return { ...ranked, match: null, hold: ranked.hold ?? "No accepted match for this campaign's offering" };
-    return {
-      ...ranked,
-      match,
-      offering: this.store.get("offerings", campaign.offeringId),
-      signal: match.signalId ? this.store.find("signals", match.signalId) : null,
-    };
-  }
-
-  saveSequence(input: { campaignId: string; contactId: string; matchId: string; plan: T.Plan; steps: NewStep[]; start: Day; writer: T.Writer }): T.Sequence {
-    const sequence = this.store.transaction(() => {
-      const saved = this.store.insert("sequences", {
-        campaignId: input.campaignId, contactId: input.contactId, matchId: input.matchId, plan: input.plan, status: "active", statusReason: "",
-      });
-      input.steps.forEach((step, i) => {
-        const day = addWeekdays(input.start, STEP_DAYS[i] ?? i * 4);
-        this.store.insert("messages", {
-          ...step,
-          campaignId: input.campaignId,
-          sequenceId: saved.id,
-          step: i + 1,
-          checks: [],
-          scheduledOn: step.channel === "email" ? this.dayWithRoom(day) : day,
-          status: "draft",
-          approvedHash: null,
-          sentOn: null,
-          mailId: null,
-          originalBody: step.body,
-          writer: input.writer,
-        });
-      });
-      return saved;
-    });
-    for (const message of this.store.all("messages", { sequenceId: sequence.id })) this.recheck(message.id);
-    return sequence;
-  }
-
-  private dayWithRoom(day: Day): Day {
+  /** The first weekday, from this one, on which the daily email limit has room. */
+  dayWithRoom(day: Day): Day {
     const limit = Math.max(1, this.store.settings().emailsPerDay);
     let result = onWeekday(day);
     while (this.emailsOn(result) >= limit) result = addWeekdays(result, 1);
@@ -373,7 +321,7 @@ export class Workflow {
 
   savePost(campaignId: string, step: NewStep, scheduledOn: Day, writer: T.Writer): T.Message {
     const saved = this.store.insert("messages", {
-      ...step, campaignId, sequenceId: null, step: 0, checks: [], scheduledOn, status: "draft", approvedHash: null, sentOn: null, mailId: null, originalBody: step.body, writer,
+      ...step, campaignId, sequenceId: null, touchId: null, fixedDate: false, step: 0, checks: [], scheduledOn, status: "draft", approvedHash: null, sentOn: null, mailId: null, originalBody: step.body, writer,
     });
     return this.recheck(saved.id);
   }
@@ -382,13 +330,20 @@ export class Workflow {
 
   recheck(messageId: string): T.Message {
     const message = this.store.get("messages", messageId);
-    const others = this.store
-      .all("messages", { campaignId: message.campaignId, step: message.step })
+    if (message.sequenceId && isUnwritten(message)) return this.store.update("messages", messageId, { checks: [] });
+    // A text that one person wrote for everybody is the same for everybody on purpose.
+    const isShared = message.touchId !== null && this.store.get("campaigns", message.campaignId).touches.some((t) => t.id === message.touchId && t.body !== "");
+    const others = isShared || message.channel === "other" ? [] : this.store
+      .all("messages", { campaignId: message.campaignId, touchId: message.touchId })
       .filter((m) => m.id !== message.id && m.status !== "cancelled")
       .map((m) => m.body);
-    const passages = new Map(this.store.all("passages").map((p) => [p.id, p]));
+    const passages = new Map(message.claims.flatMap(({ support }) => {
+      const passage = support.kind === "passage" ? this.store.find("passages", support.passageId) : null;
+      return passage ? [[passage.id, passage] as const] : [];
+    }));
     const offerings = new Map(this.store.all("offerings").map((o) => [o.id, o]));
-    return this.store.update("messages", messageId, { checks: checkMessage({ message, passages, offerings, others }) });
+    const company = message.sequenceId ? this.store.get("companies", this.store.get("contacts", this.store.get("sequences", message.sequenceId).contactId).companyId).name : null;
+    return this.store.update("messages", messageId, { checks: checkMessage({ message, passages, offerings, others, ...(company ? { company } : {}) }) });
   }
 
   /** A change to the text removes the approval. A change to the date does not. */
@@ -402,7 +357,7 @@ export class Workflow {
       if (!isWeekday(scheduledOn)) throw new Refused("Choose a weekday.");
       const limit = this.store.settings().emailsPerDay;
       if (message.channel === "email" && this.emailsOn(scheduledOn, messageId) >= limit) throw new Refused(`That day already has ${limit} emails.`);
-      this.store.update("messages", messageId, { scheduledOn });
+      if (scheduledOn !== message.scheduledOn) this.store.update("messages", messageId, { scheduledOn, fixedDate: true });
     }
     const changed = (Object.keys(text) as (keyof typeof text)[]).some(
       (key) => text[key] !== undefined && JSON.stringify(text[key]) !== JSON.stringify(message[key]),
@@ -414,6 +369,7 @@ export class Workflow {
   approve(messageId: string): T.Message {
     const message = this.recheck(messageId);
     if (message.status !== "draft") throw new Refused(`This message is already ${message.status}.`);
+    if (isUnwritten(message)) throw new Refused("Write the message before you approve it.");
     const settings = this.store.settings();
     const blocked = message.checks.find((c) => c.level === "block");
     if (blocked) throw new Refused(`${blocked.rule}: ${blocked.detail}`);
@@ -548,7 +504,7 @@ export class Workflow {
     return message.channel === "email" ? contact.email : contact.linkedin || contact.name;
   }
 
-  private finishIfDone(sequenceId: string): void {
+  finishIfDone(sequenceId: string): void {
     if (this.store.get("sequences", sequenceId).status !== "active") return;
     const waiting = this.store.all("messages", { sequenceId }).some((m) => m.status === "draft" || m.status === "approved");
     if (!waiting) this.store.update("sequences", sequenceId, { status: "finished", statusReason: "All steps are done" });
@@ -650,16 +606,16 @@ export class Workflow {
     return this.store.get("sequences", sequenceId);
   }
 
-  /** After a pause, moves the unsent steps so that the first one is not in the past. Gaps between steps stay the same. */
+  /** After a pause, moves the unsent touches so that the first one is not in the past. The days between them stay the same. */
   private moveLateSteps(sequenceId: string): void {
-    const waiting = this.store.all("messages", { sequenceId }).filter((m) => m.status === "draft" || m.status === "approved");
+    const waiting = this.store.all("messages", { sequenceId }).filter(isOpen).sort((a, b) => a.scheduledOn.localeCompare(b.scheduledOn) || a.step - b.step);
     const first = waiting[0];
     if (!first || first.scheduledOn >= today()) return;
-    const start = addWeekdays(today(), 1);
-    for (const m of waiting) {
-      const day = addWeekdays(start, (STEP_DAYS[m.step - 1] ?? 0) - (STEP_DAYS[first.step - 1] ?? 0));
-      this.store.update("messages", m.id, { scheduledOn: m.channel === "email" ? this.dayWithRoom(day) : day });
-    }
+    const shift = weekdaysBetween(first.scheduledOn, addWeekdays(today(), 1));
+    const { startsOn } = this.store.get("sequences", sequenceId);
+    // Touches that are planned from the start date, such as a new one, move by the same number of days.
+    this.store.update("sequences", sequenceId, { startsOn: addWeekdays(startsOn, shift) });
+    place(this, waiting.map((message) => ({ message, day: addWeekdays(message.scheduledOn, shift) })));
   }
 }
 
@@ -680,4 +636,14 @@ function bestMatch(matches: T.Match[]): T.Match | null {
       .filter((m) => m.status !== "rejected")
       .sort((a, b) => Number(a.offeringId === null) - Number(b.offeringId === null) || order[a.status] - order[b.status] || b.fit - a.fit)[0] ?? null
   );
+}
+
+/** The match for the offering of a campaign. If nobody looked for one, the role is the only reason, and the result says so. */
+function matchFor(campaign: T.Campaign, offering: T.Offering, companyId: string, persona: T.Persona, matches: T.Match[]): T.Match {
+  const order = { accepted: 0, proposed: 1, rejected: 2 };
+  return matches.filter((m) => m.offeringId === campaign.offeringId).sort((a, b) => order[a.status] - order[b.status])[0] ?? {
+    id: "", companyId, personaId: persona.id, offeringId: offering.id, problem: offering.problem,
+    reason: persona.responsibilities, counter: "Nobody has read about this company yet, so the problem can be absent here.",
+    fit: 2, evidence: [], signalId: null, status: "accepted", madeBy: "you",
+  };
 }

@@ -29,10 +29,21 @@ export function onWeekday(day: Day): Day {
   return result;
 }
 
+/** A negative count goes back. */
 export function addWeekdays(day: Day, count: number): Day {
   let result = onWeekday(day);
   for (let left = count; left > 0; left--) result = onWeekday(addDays(result, 1));
+  for (let left = count; left < 0; left++) do result = addDays(result, -1); while (!isWeekday(result));
   return result;
+}
+
+/** The count that `addWeekdays` needs to go from one day to the other. */
+export function weekdaysBetween(from: Day, to: Day): number {
+  const [start, end] = [onWeekday(from), onWeekday(to)];
+  let count = 0;
+  if (start <= end) for (let day = start; day < end; day = addWeekdays(day, 1)) count++;
+  else for (let day = end; day < start; day = addWeekdays(day, 1)) count--;
+  return count;
 }
 
 export const isDay = (value: string) =>

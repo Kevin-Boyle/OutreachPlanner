@@ -2,16 +2,19 @@ import { type Context, Hono } from "hono";
 import { z } from "zod";
 import { pathTo, within } from "../shared/catalog.ts";
 import { tidyPlace } from "../shared/places.ts";
+import { STARTERS, isUnwritten } from "../shared/touches.ts";
 import type * as T from "../shared/types.ts";
 import { attempts, tally } from "./analysis.ts";
 import { MODEL, estimateUsd, spentThisMonth } from "./claude.ts";
+import { addBatches, addTouch, candidates, changeBatch, createCampaign, editBatch, editTouch, hasStarted, moveToBatch, planned, removeTouch, writeDrafts } from "./campaigns.ts";
 import { matchTitles, previewImport, saveImport } from "./csv.ts";
-import { addDays, isDay, today } from "./dates.ts";
+import { addDays, isDay, today } from "../shared/dates.ts";
 import { NotFound, Refused } from "./db.ts";
 import { decide, talk, talksAbout } from "./develop.ts";
 import { addPersona, chatPrompt, discover, missing, quickPersona, readChat, startersLeft } from "./discover.ts";
 import { mentions } from "./engine-local.ts";
 import { sentences } from "./evidence.ts";
+import { calendarItems, toCalendarFile } from "./ics.ts";
 import { propose } from "./propose.ts";
 import { buildReport, nextActions } from "./report.ts";
 import { readNonprofit, searchNonprofits } from "./sources/propublica.ts";
@@ -90,6 +93,16 @@ const NewOutcome = z.object({
   kind: z.enum(["interested", "later", "wrong person", "not interested", "opt-out", "bounce", "meeting", "opportunity"]), note: text(2000).default(""),
 });
 
+const TouchInput = z.object({
+  channel: z.enum(["email", "linkedin_invite", "linkedin", "phone", "other"]), day: z.number("Enter a number of weekdays.").int().min(0, "The first day is 0.").max(250, "A sequence has at most 250 weekdays."),
+  purpose: text(300), subject: text(300), body: z.string().trim().max(10_000),
+});
+const NewCampaign = z.object({ name: text(120).min(1, "Enter a name."), offeringId: text(), starter: z.enum(STARTERS.map((s) => s.id) as [string, ...string[]]).default(STARTERS[0]!.id) });
+const BatchesInput = z.object({
+  contactIds: z.array(id).min(1, "Choose at least one person.").max(1000), startsOn: day,
+  size: z.number("Enter the number of people in a batch.").int().min(1, "A batch has at least one person.").max(1000), gap: z.number("Enter a number of weekdays.").int().min(0).max(250),
+});
+
 const ConferenceInput = z.object({
   name: text(160).min(1, "Enter a name."), startsOn: day, endsOn: day, place: text(160).default(""), url: webAddress.default(""), personaIds: list.default([]),
 }).refine((c) => c.endsOn >= c.startsOn, "The last day is before the first day.");
@@ -161,8 +174,23 @@ export function createApi(workflow: Workflow, { mailbox = null, watch = new Watc
       campaign: store.get("campaigns", message.campaignId).name,
       contact,
       company: contact ? store.get("companies", contact.companyId).name : null,
+      batch: sequence ? store.get("batches", sequence.batchId) : null,
       sequenceStatus: sequence?.status ?? null,
       outcomes: store.all("outcomes", { messageId: message.id }),
+    };
+  };
+
+  /** A batch with its size and the work that is left in it. */
+  const describeBatch = (batch: T.Batch) => {
+    const sequences = store.all("sequences", { batchId: batch.id });
+    const messages = sequences.filter((s) => s.status === "active" || s.status === "paused").flatMap((s) => store.all("messages", { sequenceId: s.id }));
+    return {
+      ...batch,
+      people: sequences.length,
+      hasStarted: hasStarted(store, batch.id),
+      toWrite: messages.filter(isUnwritten).length,
+      toReview: messages.filter((m) => m.status === "draft" && !isUnwritten(m)).length,
+      nextOn: messages.filter((m) => m.status === "draft" || m.status === "approved").map((m) => m.scheduledOn).sort()[0] ?? null,
     };
   };
 
@@ -195,7 +223,9 @@ export function createApi(workflow: Workflow, { mailbox = null, watch = new Watc
     return c.json({
       due: active.filter((m) => m.status === "approved" && m.scheduledOn <= today()),
       upcoming: active.filter((m) => m.status === "approved" && m.scheduledOn > today() && m.scheduledOn <= addDays(today(), 7)).length,
-      drafts: active.filter((m) => m.status === "draft").sort((a, b) => a.scheduledOn.localeCompare(b.scheduledOn)),
+      batches: store.all("batches").filter((b) => workflow.industriesOf(store.get("campaigns", b.campaignId)).some(covers)).map((b) => ({ ...describeBatch(b), campaign: store.get("campaigns", b.campaignId).name }))
+        .filter((b) => b.people > 0 && b.nextOn !== null && (b.startsOn >= today() || b.toWrite > 0)).sort((a, b) => a.nextOn!.localeCompare(b.nextOn!)).slice(0, 8),
+      drafts: active.filter((m) => m.status === "draft" && !isUnwritten(m)).sort((a, b) => a.scheduledOn.localeCompare(b.scheduledOn)),
       actions: nextActions(workflow).filter((a) => isHere(a.contactId)),
       replies: store.all("replies", { handled: false }).filter((r) => isHere(r.contactId)).map((r) => ({ ...r, contact: store.get("contacts", r.contactId), campaignId: store.get("messages", r.messageId).campaignId })),
       sending: store.all("messages", { status: "sending" }).map(present).filter(shows),
@@ -329,39 +359,47 @@ export function createApi(workflow: Workflow, { mailbox = null, watch = new Watc
       store.all("campaigns").filter((x) => !industryId || workflow.industriesOf(x).some(covers)).map((campaign) => {
         const messages = store.all("messages", { campaignId: campaign.id });
         const count = (status: T.MessageStatus) => messages.filter((m) => m.status === status).length;
+        const starts = store.all("batches", { campaignId: campaign.id }).map((b) => b.startsOn).sort();
         return {
           ...campaign,
           offering: store.get("offerings", campaign.offeringId).name,
           people: store.all("sequences", { campaignId: campaign.id }).length,
+          batches: starts.length, nextStart: starts.find((d) => d >= today()) ?? null, touchCount: planned(campaign).length,
           drafts: count("draft"), approved: count("approved"), sent: count("sent"),
         };
       }),
     );
   });
-  app.post("/campaigns", async (c) => {
-    const { name, offeringId } = z.object({ name: text(120).min(1, "Enter a name."), offeringId: text() }).parse(await c.req.json());
-    store.get("offerings", offeringId);
-    return c.json(store.insert("campaigns", { name, offeringId, createdOn: today() }), 201);
-  });
+  app.post("/campaigns", async (c) => c.json(createCampaign(store, NewCampaign.parse(await c.req.json())), 201));
+  app.patch("/campaigns/:id", async (c) => c.json(store.update("campaigns", store.get("campaigns", c.req.param("id")).id, NewCampaign.pick({ name: true }).parse(await c.req.json()))));
   app.get("/campaigns/:id", (c) => {
     const campaign = store.get("campaigns", c.req.param("id"));
-    const matched = new Set(
-      store.all("matches", { offeringId: campaign.offeringId, status: "accepted" }).map((m) => `${m.companyId}/${m.personaId}`),
-    );
-    const messages = store.all("messages", { campaignId: campaign.id }).map(present);
+    const messages = store.all("messages", { campaignId: campaign.id }).sort((a, b) => a.step - b.step).map(present);
+    const bySequence = Map.groupBy(messages, (m) => m.sequenceId);
     return c.json({
       campaign,
       offering: store.get("offerings", campaign.offeringId),
+      batches: store.all("batches", { campaignId: campaign.id }).sort((a, b) => a.startsOn.localeCompare(b.startsOn)).map(describeBatch),
       sequences: store.all("sequences", { campaignId: campaign.id }).map((s) => ({
         ...s,
         contact: store.get("contacts", s.contactId),
         company: store.get("companies", store.get("contacts", s.contactId).companyId).name,
         match: store.get("matches", s.matchId),
-        messages: messages.filter((m) => m.sequenceId === s.id),
+        messages: bySequence.get(s.id) ?? [],
       })),
-      posts: messages.filter((m) => m.sequenceId === null),
-      candidates: workflow.rank().filter((r) => !r.hold && matched.has(`${r.company.id}/${r.contact.personaId}`)),
+      posts: bySequence.get(null) ?? [],
     });
+  });
+  app.get("/campaigns/:id/candidates", (c) => c.json(candidates(workflow, c.req.param("id"))));
+  app.post("/campaigns/:id/touches", async (c) => c.json(addTouch(workflow, c.req.param("id"), TouchInput.parse(await c.req.json())), 201));
+  app.patch("/campaigns/:id/touches/:touch", async (c) => c.json(editTouch(workflow, c.req.param("id"), c.req.param("touch"), TouchInput.omit({ channel: true }).partial().parse(await c.req.json()))));
+  app.delete("/campaigns/:id/touches/:touch", (c) => c.json(removeTouch(workflow, c.req.param("id"), c.req.param("touch"))));
+  app.post("/campaigns/:id/batches", async (c) => c.json(addBatches(workflow, c.req.param("id"), BatchesInput.parse(await c.req.json())), 201));
+  app.patch("/batches/:id", async (c) => c.json(editBatch(workflow, c.req.param("id"), z.object({ name: text(80).min(1, "Enter a name."), startsOn: day }).partial().parse(await c.req.json()))));
+  app.post("/batches/:id", async (c) => {
+    const { action } = z.object({ action: z.enum(["pause", "resume", "stop", "remove"]) }).parse(await c.req.json());
+    changeBatch(workflow, c.req.param("id"), action);
+    return c.json({ ok: true });
   });
   app.post("/campaigns/:id/people", async (c) => {
     const { contactId, startOn } = z.object({ contactId: text(), startOn: day.optional() }).parse(await c.req.json());
@@ -372,6 +410,9 @@ export function createApi(workflow: Workflow, { mailbox = null, watch = new Watc
     const { action } = z.object({ action: z.enum(["resume", "pause", "stop"]) }).parse(await c.req.json());
     return c.json(workflow.setSequence(c.req.param("id"), action));
   });
+
+  app.post("/sequences/:id/write", async (c) => c.json({ written: await writeDrafts(workflow, c.req.param("id")) }));
+  app.post("/sequences/:id/move", async (c) => c.json(moveToBatch(workflow, c.req.param("id"), z.object({ batchId: id }).parse(await c.req.json()).batchId)));
 
   // Messages
   app.patch("/messages/:id", async (c) => c.json(present(workflow.editMessage(c.req.param("id"), MessagePatch.parse(await c.req.json())))));
@@ -399,10 +440,20 @@ export function createApi(workflow: Workflow, { mailbox = null, watch = new Watc
     const { has, covers } = industryFilter(c);
     const roles = new Set(store.all("personas").filter((p) => covers(p.industryId)).map((p) => p.id));
     return c.json({
+      batches: store.all("batches").filter((b) => b.startsOn >= from && b.startsOn <= to && workflow.industriesOf(store.get("campaigns", b.campaignId)).some(covers))
+        .map((b) => ({ ...describeBatch(b), campaign: store.get("campaigns", b.campaignId).name })).filter((b) => b.people > 0),
       messages: store.all("messages").filter((m) => m.scheduledOn >= from && m.scheduledOn <= to && m.status !== "cancelled").map(present)
         .filter((m) => (m.contact ? has(m.contact.companyId) : workflow.industriesOf(store.get("campaigns", m.campaignId)).some(covers))),
       conferences: store.all("conferences").filter((e) => e.startsOn <= to && e.endsOn >= from && (e.personaIds.length === 0 || e.personaIds.some((p) => roles.has(p)))),
     });
+  });
+
+  /** What is planned from today, for a calendar program. */
+  app.get("/calendar.ics", (c) => {
+    const waiting = store.all("messages").filter((m) => (m.status === "draft" || m.status === "approved") && m.scheduledOn >= today()).map(present).filter((m) => m.sequenceStatus !== "paused");
+    c.header("content-type", "text/calendar; charset=utf-8");
+    c.header("content-disposition", 'attachment; filename="outreach.ics"');
+    return c.body(toCalendarFile(calendarItems(waiting)));
   });
 
   app.get("/conferences", (c) => c.json(store.all("conferences").sort((a, b) => a.startsOn.localeCompare(b.startsOn))));

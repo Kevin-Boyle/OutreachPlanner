@@ -1,13 +1,14 @@
 import { Link } from "react-router";
+import { nameOf } from "../../shared/touches.ts";
 import { type TodayView, call, useData } from "../api.ts";
-import { CHANNEL, Empty, Loading, Page, OUTCOME, longDay, plural, shortDay, useAction, useIndustryPath, useReference } from "../ui.tsx";
+import { Empty, Loading, Page, OUTCOME, dayName, longDay, plural, shortDay, useAction, useIndustryPath, useReference } from "../ui.tsx";
 
 export function Today() {
   const { reference, reloadReference } = useReference();
   const { data, error, reload } = useData<TodayView>(useIndustryPath("/today"));
   const { busy, run } = useAction();
   if (!data) return <Loading error={error} />;
-  const { due, drafts, actions, paused, best, toReview, unmet, upcoming, replies, sending, news } = data;
+  const { due, drafts, actions, paused, best, toReview, unmet, upcoming, replies, sending, news, batches } = data;
   const checkInbox = () =>
     run("inbox", async () => {
       const { found } = await call<{ found: number }>("POST", "/inbox");
@@ -15,7 +16,7 @@ export function Today() {
       return found ? `${plural(found, "new message")} about your sequences.` : "No new replies.";
     });
   return (
-    <Page title={longDay(reference.today)} lead={`${plural(due.length, "message")} to send today, ${plural(upcoming, "more", "more")} approved for the next seven days.`} actions={reference.mailAddress && <button type="button" disabled={busy !== null} onClick={checkInbox}>{busy === "inbox" ? "Reading the inbox" : "Check for replies"}</button>}>
+    <Page title={longDay(reference.today)} lead={`${plural(due.length, "touch", "touches")} to do today, ${plural(upcoming, "more", "more")} approved for the next seven days.`} actions={reference.mailAddress && <button type="button" disabled={busy !== null} onClick={checkInbox}>{busy === "inbox" ? "Reading the inbox" : "Check for replies"}</button>}>
       <div className="columns">
         <div className="stack">
           {replies.length > 0 && (
@@ -45,13 +46,13 @@ export function Today() {
             </section>
           )}
           <section>
-            <h2>Send today</h2>
+            <h2>Do today</h2>
             {due.length === 0 && <Empty>Nothing approved is due. {drafts.length > 0 ? "Review the drafts below to fill the calendar." : "Add people to a campaign to get drafts."}</Empty>}
             <ul className="list">
               {due.map((m) => (
                 <li key={m.id}>
                   <Link to={`/campaigns/${m.campaignId}?m=${m.id}`}>{m.contact?.name ?? m.campaign}</Link>
-                  <span>{CHANNEL[m.channel]}{m.subject && `: ${m.subject}`}</span>
+                  <span>{nameOf(m)}{m.subject && `: ${m.subject}`}</span>
                   <small>{m.scheduledOn < reference.today ? `Was planned for ${shortDay(m.scheduledOn)}` : m.company}</small>
                 </li>
               ))}
@@ -67,7 +68,7 @@ export function Today() {
                   <li key={m.id}>
                     <Link to={`/campaigns/${m.campaignId}?m=${m.id}`}>{m.contact?.name ?? "LinkedIn post"}</Link>
                     <span>{m.subject || m.purpose}</span>
-                    <small>{CHANNEL[m.channel]}, {shortDay(m.scheduledOn)}{blocked && <b className="block"> Needs a correction</b>}</small>
+                    <small>{nameOf(m)}, {shortDay(m.scheduledOn)}{blocked && <b className="block"> Needs a correction</b>}</small>
                   </li>
                 );
               })}
@@ -95,6 +96,19 @@ export function Today() {
           </section>
         </div>
         <div className="stack">
+          {batches.length > 0 && (
+            <section className="panel">
+              <h2>Batches</h2>
+              <ul className="plain">
+                {batches.map((b) => (
+                  <li key={b.id}>
+                    <Link to={`/campaigns/${b.campaignId}?tab=batches`}>{b.name}, {b.campaign}</Link>
+                    <small>{b.startsOn >= reference.today && !b.hasStarted ? `Starts ${dayName(b.startsOn)}` : `Next touch ${dayName(b.nextOn! < reference.today ? reference.today : b.nextOn!)}`}. {plural(b.people, "person", "people")}{b.toReview > 0 && `, ${b.toReview} to review`}{b.toWrite > 0 && `, ${b.toWrite} without text`}.</small>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           <section className="panel">
             <h2>Best people to add next</h2>
             {best.length === 0 && <Empty>Nobody is ready. Accept a match, then add contacts for that role.</Empty>}

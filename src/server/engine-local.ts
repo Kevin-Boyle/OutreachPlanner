@@ -1,8 +1,9 @@
 import type * as T from "../shared/types.ts";
-import { addDays, daysBetween, today } from "./dates.ts";
+import { addDays, daysBetween, today } from "../shared/dates.ts";
 import { FIELDS } from "../shared/fields.ts";
+import { firstName } from "./names.ts";
 import { personaForTitle } from "./rank.ts";
-import type { ProposeContext, TitlesContext, CompanyContext, DevelopContext, DraftContext, Engine, MatchContext, NewMatch, NewSignal, NewStatement, NewStep, NewSuggestion, PostContext } from "./engine.ts";
+import type { ProposeContext, TitlesContext, CompanyContext, DevelopContext, DraftContext, Engine, MatchContext, NewMatch, NewSignal, NewStatement, NewStep, NewText, NewSuggestion, PostContext } from "./engine.ts";
 import { Refused } from "./db.ts";
 import { MAX_NEW_BUYERS } from "./engine.ts";
 import { sentences } from "./evidence.ts";
@@ -105,7 +106,7 @@ export class LocalEngine implements Engine {
     });
   }
 
-  async draft({ contact, company, offering, match, signal, passages, settings }: DraftContext) {
+  async draft({ contact, company, offering, match, signal, passages, settings, touches, campaign, written }: DraftContext) {
     const first = firstName(contact.name);
     const sign = firstName(settings.senderName) || "[your name]";
     // The match quotes the problem. The signal can be about something wider, so it is the second choice.
@@ -117,48 +118,56 @@ export class LocalEngine implements Engine {
     if (proof) claims.push({ text: "Our earlier result", support: { kind: "proof", offeringId: offering.id, quote: proof } });
 
     const plan: T.Plan = {
-      reason: signal?.title ?? "A need described in the company's own documents",
+      reason: signal?.title ?? (evidence ? "A need described in the company's own documents" : "Their role. There is no research on the company yet."),
       // The problem in the match can contain numbers that this short template cannot support with a quote.
       problem: offering.problem,
       offering: offering.name,
       proof: proof ?? "",
       ask: offering.question,
     };
-    const opening = evidence ? `I read this in "${source}": "${trimEnd(evidence.quote)}."` : "";
-    const steps: NewStep[] = [
-      {
-        channel: "email",
-        purpose: "Explain why I am writing now, and ask one question.",
-        subject: `${offering.name} at ${company.name}`,
-        body: paragraphs(`Hi ${first},`, opening, `We work on a problem that often goes with this. ${plan.problem}`, proof ?? "", offering.question, sign),
-        claims,
-      },
-      {
-        channel: "linkedin",
-        purpose: "Put a name to the email. No request.",
-        subject: "",
-        body: `Hi ${first}, I work on ${lower(offering.name)}, and I sent you a short note about ${company.name} this week. I would be glad to be connected.`,
-        claims: [],
-      },
-      {
-        channel: "email",
-        purpose: "Send something useful whether or not there is a reply.",
-        subject: "Something that may help",
-        body: paragraphs(`Hi ${first},`, `I can send you ${offering.useful}. It is useful with or without our help.`, "Would you like a copy?", sign),
-        claims: [],
-      },
-      {
-        channel: "email",
-        purpose: "Close the conversation, and ask for the right person.",
-        subject: "Is this with someone else?",
-        body: paragraphs(
-          `Hi ${first},`,
-          `If somebody else at ${company.name} owns this, I would be grateful for a name. If it is not a priority, tell me and I will not write again about it.`,
-          sign,
-        ),
-        claims: [],
-      },
-    ];
+    const question = offering.question || `Is this something that you work on at ${company.name}?`;
+    const opening = evidence
+      ? `I read this in "${source}": "${trimEnd(evidence.quote)}."\n\nWe work on a problem that often goes with this. ${plan.problem}`
+      : `I work with people in roles like yours on one problem. ${plan.problem}`;
+    const signs = offering.signs.filter((s) => !/\d/.test(s)).map((s) => `- ${s}`).join("\n");
+    const email = (subject: string, ...parts: string[]): NewText => ({ subject, body: paragraphs(`Hi ${first},`, ...parts, sign), claims: [] });
+    const text = (...parts: string[]): NewText => ({ subject: "", body: paragraphs(...parts), claims: [] });
+
+    const reason: NewText = { ...email(`${offering.name} at ${company.name}`, opening, proof ?? "", question), claims };
+    const useful = offering.useful ? email("Something that may help", `I can send you ${offering.useful}. It is useful with or without our help.`, "Would you like a copy?") : null;
+    const look = signs ? email("Signs that are worth a look", `These are the first signs that we look for:\n${signs}`, `Do you see any of them at ${company.name}?`) : null;
+    const close = email("Is this with someone else?", `If somebody else at ${company.name} owns this, I would be grateful for a name. If it is not a priority, tell me and I will not write again about it.`);
+    const topic = lower(offering.name);
+
+    const emails = campaign.filter((t) => t.channel === "email").map((t) => t.id);
+    /** The texts that fit a touch, best first. */
+    const choices = (touch: T.Touch): (NewText | null)[] => {
+      switch (touch.channel) {
+        case "email": {
+          const place = emails.indexOf(touch.id);
+          if (place === 0) return [reason, useful, look];
+          return place === emails.length - 1 ? [close, look, useful] : [useful, look];
+        }
+        case "linkedin_invite":
+          return [text(`Hi ${first}, I work on ${topic} at ${settings.senderFirm}. I would be glad to be connected.`)];
+        case "linkedin":
+          return [text(`Hi ${first}, one question about ${topic}. ${question}`), offering.useful ? text(`Hi ${first}, I can send you ${offering.useful}. Would you like a copy?`) : null];
+        case "phone":
+          return [
+            text(`Ask: ${question}`, `If nobody answers: "Hi ${first}, this is ${sign} from ${settings.senderFirm}. I am calling about ${topic}. I will write to you, so you do not need to call back."`),
+            text("Call at a different time of day than before.", `Ask: "Who looks after this at ${company.name}?"`, "If nobody answers, do not leave a second voicemail."),
+          ];
+        default:
+          return [];
+      }
+    };
+    // These templates have few texts. When all of them are used, the person writes the rest.
+    const used = new Set(written.map((w) => w.body));
+    const steps = touches.map((touch): NewText => {
+      const next = choices(touch).find((c) => c !== null && !used.has(c.body)) ?? { ...text("[Write this one. The planner has no more templates for this channel.]"), subject: touch.channel === "email" ? offering.name : "" };
+      used.add(next.body);
+      return next;
+    });
     return { plan, steps };
   }
 
@@ -265,7 +274,6 @@ function fromAnswer(key: string, isList: boolean, answer: string, personas: T.Pe
   }));
 }
 
-export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? "";
 const paragraphs = (...parts: string[]) => parts.filter(Boolean).join("\n\n");
 const trimEnd = (text: string) => text.replace(/[.\s]+$/, "");
 const lower = (text: string) => (/^[A-Z]{2}/.test(text) ? text : text.charAt(0).toLowerCase() + text.slice(1));

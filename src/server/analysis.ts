@@ -1,7 +1,7 @@
 import { MIN_GROUP, type Tally, isHigher, likelyRange } from "../shared/compare.ts";
 import { personasOf } from "../shared/catalog.ts";
 import type * as T from "../shared/types.ts";
-import { addDays, today } from "./dates.ts";
+import { addDays, today } from "../shared/dates.ts";
 import type { Store } from "./db.ts";
 
 export const REPLIES: T.OutcomeKind[] = ["interested", "later", "wrong person", "not interested", "meeting", "opportunity"];

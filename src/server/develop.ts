@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { FIELDS } from "../shared/fields.ts";
 import type * as T from "../shared/types.ts";
 import { pathTo, personasOf, within } from "../shared/catalog.ts";
-import { today } from "./dates.ts";
+import { today } from "../shared/dates.ts";
 import { Refused, type Store } from "./db.ts";
 import type { DevelopContext, Engine, NewSuggestion } from "./engine.ts";
 

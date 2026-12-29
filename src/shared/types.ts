@@ -1,7 +1,7 @@
 export type BuyingRole = "decides" | "influences" | "uses" | "can block";
 export type StatementStatus = "stated" | "reported" | "inferred";
 export type MatchStatus = "proposed" | "accepted" | "rejected";
-export type Channel = "email" | "linkedin" | "linkedin_post" | "phone";
+export type Channel = "email" | "linkedin_invite" | "linkedin" | "linkedin_post" | "phone" | "other";
 /** "sending" is normally very short. If it stays, the program stopped before the mail server answered. */
 export type MessageStatus = "draft" | "approved" | "sending" | "sent" | "cancelled";
 export type Relationship = "none" | "shared connection" | "prior contact" | "past client";
@@ -274,7 +274,8 @@ export interface Match {
   evidence: Evidence[];
   signalId: string | null;
   status: MatchStatus;
-  madeBy: "claude" | "keywords" | "sample";
+  /** "you" means that a person chose the offering for a campaign before there was research. */
+  madeBy: "claude" | "keywords" | "sample" | "you";
 }
 
 export interface Contact {
@@ -300,6 +301,30 @@ export interface Campaign {
   name: string;
   offeringId: string;
   createdOn: string;
+  /** In the order of their days. */
+  touches: Touch[];
+}
+
+/** One planned contact in a campaign. Each person in the campaign gets a message for it. */
+export interface Touch {
+  id: string;
+  channel: Exclude<Channel, "linkedin_post">;
+  /** Weekdays after the person's start date. The first day is 0. */
+  day: number;
+  purpose: string;
+  /** The person's own text for everybody. If the body is empty, the planner writes a text for each person. */
+  subject: string;
+  body: string;
+  /** Not in the plan now, but somebody already received it. */
+  removed: boolean;
+}
+
+/** People in one campaign who start together. */
+export interface Batch {
+  id: string;
+  campaignId: string;
+  name: string;
+  startsOn: string;
 }
 
 export interface Plan {
@@ -318,6 +343,9 @@ export interface Sequence {
   plan: Plan;
   status: "active" | "paused" | "stopped" | "finished";
   statusReason: string;
+  batchId: string;
+  /** The day of the first touch. Colleagues in one batch start on different days. */
+  startsOn: string;
 }
 
 export type Support =
@@ -340,6 +368,9 @@ export interface Message {
   campaignId: string;
   /** Null for a LinkedIn post, which belongs to the campaign and not to a person. */
   sequenceId: string | null;
+  /** Null for a LinkedIn post. */
+  touchId: string | null;
+  /** The position of the touch in the campaign, from 1. */
   step: number;
   channel: Channel;
   purpose: string;
@@ -348,6 +379,8 @@ export interface Message {
   claims: Claim[];
   checks: Check[];
   scheduledOn: string;
+  /** A person set this date for this message, so a change to the campaign does not move it. */
+  fixedDate: boolean;
   status: MessageStatus;
   approvedHash: string | null;
   sentOn: string | null;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, today } from "../src/server/dates.ts";
+import { addDays, today } from "../src/shared/dates.ts";
 import { likelyRange } from "../src/shared/compare.ts";
 import { compare } from "../src/server/analysis.ts";
 import { type NewFinding, Watch, eventFor, isAbout, readFilings, readGdelt } from "../src/server/watch.ts";

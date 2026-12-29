@@ -8,6 +8,8 @@ export interface CheckInput {
   offerings: Map<string, Pick<T.Offering, "proof">>;
   /** The bodies of other messages at the same step of the campaign. */
   others: string[];
+  /** The name of the reader's company. A digit in it, as in "3M", is not a claim. */
+  company?: string;
 }
 
 const GENERIC = [
@@ -17,10 +19,10 @@ const GENERIC = [
   "impressed by", "in today's", "fast-paced",
 ];
 
-const MAX_WORDS: Record<T.Channel, number> = { email: 140, linkedin: 60, linkedin_post: 220, phone: 160 };
+const MAX_WORDS: Record<T.Channel, number> = { email: 140, linkedin_invite: 60, linkedin: 100, linkedin_post: 220, phone: 160, other: 200 };
 const LINKEDIN_NOTE_CHARACTERS = 300;
 
-export function checkMessage({ message, passages, offerings, others }: CheckInput): T.Check[] {
+export function checkMessage({ message, passages, offerings, others, company }: CheckInput): T.Check[] {
   const checks: T.Check[] = [];
   const add = (level: T.Check["level"], rule: string, detail: string) => checks.push({ level, rule, detail });
   const text = `${message.subject}\n${message.body}`;
@@ -36,7 +38,8 @@ export function checkMessage({ message, passages, offerings, others }: CheckInpu
   });
 
   const known = supported.map((c) => c.support.quote).join(" ");
-  for (const number of new Set(numbersIn(text))) {
+  // The reader never sees the instructions for a task such as a letter.
+  for (const number of message.channel === "other" ? [] : new Set(numbersIn(company ? text.replaceAll(company, "") : text))) {
     if (!numbersIn(known).includes(number)) {
       add("block", "Number without a source", `"${number}" is not in any quote linked to this message.`);
     }
@@ -44,14 +47,14 @@ export function checkMessage({ message, passages, offerings, others }: CheckInpu
 
   if (!message.body.trim()) add("block", "Empty message", "Write the message before you approve it.");
   if (message.channel === "email" && !message.subject.trim()) add("block", "No subject", "An email needs a subject.");
-  if (/\[[^\]]+\]|\{\{|\bTODO\b/i.test(text)) add("block", "Unfinished text", "A placeholder is still in the message.");
+  if (/\[[^\]]+\]|\{[^}]*\}|\bTODO\b/i.test(text)) add("block", "Unfinished text", "A placeholder is still in the message.");
 
   const lower = normalise(text).toLowerCase();
   for (const phrase of GENERIC) if (lower.includes(phrase)) add("warn", "Common phrase", `"${phrase}" appears in many cold messages.`);
 
   const words = message.body.split(/\s+/).filter(Boolean).length;
   if (words > MAX_WORDS[message.channel]) add("warn", "Long", `${words} words. The guide for this channel is ${MAX_WORDS[message.channel]}.`);
-  if (message.channel === "linkedin" && message.body.length > LINKEDIN_NOTE_CHARACTERS) {
+  if (message.channel === "linkedin_invite" && message.body.length > LINKEDIN_NOTE_CHARACTERS) {
     add("warn", "Too long for a connection note", `${message.body.length} characters. LinkedIn may limit a note to ${LINKEDIN_NOTE_CHARACTERS} or fewer.`);
   }
   if (others.some((other) => similarity(message.body, other) > 0.7)) {

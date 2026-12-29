@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { parse } from "yaml";
 import { leaves, tree, within } from "../shared/catalog.ts";
 import type * as T from "../shared/types.ts";
-import { today } from "./dates.ts";
+import { today } from "../shared/dates.ts";
 import { Refused, type Store } from "./db.ts";
 import { Discovered, discoverRequest } from "./engine-claude.ts";
 import type { DiscoverContext, Engine } from "./engine.ts";

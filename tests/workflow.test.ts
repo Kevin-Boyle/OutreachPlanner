@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { previewImport, saveImport } from "../src/server/csv.ts";
-import { addDays, addWeekdays, today } from "../src/server/dates.ts";
+import { addDays, addWeekdays, today } from "../src/shared/dates.ts";
 import type { Engine } from "../src/server/engine.ts";
 import { LocalEngine } from "../src/server/engine-local.ts";
 import { evidenceIsValid } from "../src/server/evidence.ts";
@@ -67,7 +67,7 @@ describe("the full path without a key", () => {
     store.update("matches", match.id, { status: "accepted" });
     const sequence = await workflow.addPerson("spring-contact-center", contact.id);
     const messages = store.all("messages", { sequenceId: sequence.id });
-    expect(messages.map((m) => m.channel)).toEqual(["email", "linkedin", "email", "email"]);
+    expect(messages.map((m) => m.channel)).toEqual(["email", "linkedin_invite", "email", "email"]);
     for (const m of messages) expect(workflow.approve(m.id).status).toBe("approved");
     await expect(workflow.addPerson("spring-contact-center", contact.id)).rejects.toThrow(/already in a sequence/i);
   });

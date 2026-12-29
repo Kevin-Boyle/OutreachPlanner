@@ -1,7 +1,7 @@
 import Papa from "papaparse";
 import { tidyPlace } from "../shared/places.ts";
 import type * as T from "../shared/types.ts";
-import { today } from "./dates.ts";
+import { today } from "../shared/dates.ts";
 import { Refused, type Store } from "./db.ts";
 import { candidateFor, findIndustry, forCompanies } from "./discover.ts";
 import type { Engine } from "./engine.ts";

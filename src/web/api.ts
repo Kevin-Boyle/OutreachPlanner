@@ -34,6 +34,7 @@ export interface MessageView extends T.Message {
   campaign: string;
   contact: T.Contact | null;
   company: string | null;
+  batch: T.Batch | null;
   sequenceStatus: T.Sequence["status"] | null;
   outcomes: T.Outcome[];
 }
@@ -64,6 +65,10 @@ export interface Library {
 export interface CampaignRow extends T.Campaign {
   offering: string;
   people: number;
+  batches: number;
+  /** The first start date from today. */
+  nextStart: string | null;
+  touchCount: number;
   drafts: number;
   approved: number;
   sent: number;
@@ -74,12 +79,27 @@ export interface SequenceView extends T.Sequence {
   match: T.Match;
   messages: MessageView[];
 }
+export interface BatchView extends T.Batch {
+  people: number;
+  hasStarted: boolean;
+  /** Planned touches with no text. */
+  toWrite: number;
+  toReview: number;
+  nextOn: string | null;
+}
+export type NamedBatch = BatchView & { campaign: string };
+export type Candidate = T.Ranked & { basis: "research" | "role" | "other" };
+export interface CalendarView {
+  messages: MessageView[];
+  batches: NamedBatch[];
+  conferences: T.Conference[];
+}
 export interface CampaignView {
   campaign: T.Campaign;
   offering: T.Offering;
   sequences: SequenceView[];
   posts: MessageView[];
-  candidates: T.Ranked[];
+  batches: BatchView[];
 }
 export interface TodayView {
   due: MessageView[];
@@ -88,6 +108,7 @@ export interface TodayView {
   sending: MessageView[];
   news: (T.Finding & { company: string })[];
   drafts: MessageView[];
+  batches: NamedBatch[];
   actions: { contactId: string; person: string; company: string; action: string; why: string; dueOn: string }[];
   paused: (T.Sequence & { contact: T.Contact })[];
   best: T.Ranked[];
